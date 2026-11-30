@@ -685,7 +685,9 @@ fun MainAppContent(viewModel: InventoryViewModel) {
                         selectedStatusFilter = selectedStatusFilter,
                         onStatusFilterChange = { viewModel.setStatusFilter(it) },
                         selectedStockGroup = selectedStockGroup,
-                        selectedStockGroupValue = selectedStockGroupValue
+                        selectedStockGroupValue = selectedStockGroupValue,
+                        allProductsForHistory = allProducts,
+                        sales = allSales
                     )
                     AppTab.EXPENSES -> ExpenseScreen(
                         expenses = filteredExpenses,
