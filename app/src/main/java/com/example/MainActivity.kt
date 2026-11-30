@@ -701,7 +701,9 @@ fun MainAppContent(viewModel: InventoryViewModel) {
                         onAddTransaction = { type, cat, amt, note, method ->
                             viewModel.addExpense(type, cat, amt, note, method)
                         },
-                        onDeleteExpense = { viewModel.deleteExpense(it) }
+                        onDeleteExpense = { viewModel.deleteExpense(it) },
+                        customExpenseCategories = shopSettings.customExpenseCategories,
+                        onSaveExpenseCategories = { categories -> viewModel.updateShopSettings(shopSettings.copy(customExpenseCategories = categories)) }
                     )
                     AppTab.EMPLOYEES -> EmployeeScreen(
                         employees = allEmployees,
