@@ -5,7 +5,9 @@ import androidx.room.PrimaryKey
 
 enum class TransactionType {
     EXPENSE,
-    INCOME
+    INCOME,
+    LOAN_RECEIVED,
+    LOAN_REPAYMENT
 }
 
 @Entity(tableName = "expenses")
