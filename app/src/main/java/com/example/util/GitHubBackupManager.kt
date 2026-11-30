@@ -448,12 +448,22 @@ object GitHubBackupManager {
             put("warrantyReplacement", settings.warrantyReplacement)
             put("warrantyService", settings.warrantyService)
             put("warrantyExchangeDeduction", settings.warrantyExchangeDeduction)
+            put("memoFooterNote", settings.memoFooterNote)
+            put("themePrimaryColorHex", settings.themePrimaryColorHex)
+            put("customTabDashboard", settings.customTabDashboard)
+            put("customTabStock", settings.customTabStock)
+            put("customTabExpenses", settings.customTabExpenses)
+            put("customTabEmployees", settings.customTabEmployees)
+            put("customTabSales", settings.customTabSales)
+            put("customTabSettings", settings.customTabSettings)
             put("companyPresets", JSONArray(settings.companyPresets))
+            put("modelPresets", JSONArray(settings.modelPresets))
             put("variantPresets", JSONArray(settings.variantPresets))
             put("colorPresets", JSONArray(settings.colorPresets))
             put("batteryPresets", JSONArray(settings.batteryPresets))
             put("boxConditionPresets", JSONArray(settings.boxConditionPresets))
             put("supplierPresets", JSONArray(settings.supplierPresets))
+            put("paymentMethodPresets", JSONArray(settings.paymentMethodPresets))
             put("bankAccounts", JSONArray(settings.bankAccounts))
             put("customExpenseCategories", JSONArray(settings.customExpenseCategories))
         }
@@ -508,6 +518,7 @@ object GitHubBackupManager {
                 put("paidAmount", s.paidAmount)
                 put("dueAmount", s.dueAmount)
                 put("paymentMethod", s.paymentMethod)
+                put("paymentBreakdown", s.paymentBreakdown)
                 put("warrantyInfo", s.warrantyInfo)
                 put("soldAt", s.soldAt)
                 put("remarks", s.remarks)
@@ -608,14 +619,24 @@ object GitHubBackupManager {
                     warrantyReplacement = obj.optString("warrantyReplacement", "7 Days Replacement"),
                     warrantyService = obj.optString("warrantyService", "2 Years Free Service Warranty"),
                     warrantyExchangeDeduction = obj.optString("warrantyExchangeDeduction", "20% - 25%"),
-                    companyPresets = parseStringList(obj.optJSONArray("companyPresets")),
-                    variantPresets = parseStringList(obj.optJSONArray("variantPresets")),
-                    colorPresets = parseStringList(obj.optJSONArray("colorPresets")),
-                    batteryPresets = parseStringList(obj.optJSONArray("batteryPresets")),
-                    boxConditionPresets = parseStringList(obj.optJSONArray("boxConditionPresets")),
-                    supplierPresets = parseStringList(obj.optJSONArray("supplierPresets")),
-                    bankAccounts = parseStringList(obj.optJSONArray("bankAccounts")),
-                    customExpenseCategories = parseStringList(obj.optJSONArray("customExpenseCategories"))
+                    memoFooterNote = obj.optString("memoFooterNote", ShopSettings().memoFooterNote),
+                    themePrimaryColorHex = obj.optString("themePrimaryColorHex", ShopSettings().themePrimaryColorHex),
+                    customTabDashboard = obj.optString("customTabDashboard", ""),
+                    customTabStock = obj.optString("customTabStock", ""),
+                    customTabExpenses = obj.optString("customTabExpenses", ""),
+                    customTabEmployees = obj.optString("customTabEmployees", ""),
+                    customTabSales = obj.optString("customTabSales", ""),
+                    customTabSettings = obj.optString("customTabSettings", ""),
+                    companyPresets = obj.optJSONArray("companyPresets")?.let { parseStringList(it) } ?: ShopSettings().companyPresets,
+                    modelPresets = obj.optJSONArray("modelPresets")?.let { parseStringList(it) } ?: emptyList(),
+                    variantPresets = obj.optJSONArray("variantPresets")?.let { parseStringList(it) } ?: ShopSettings().variantPresets,
+                    colorPresets = obj.optJSONArray("colorPresets")?.let { parseStringList(it) } ?: ShopSettings().colorPresets,
+                    batteryPresets = obj.optJSONArray("batteryPresets")?.let { parseStringList(it) } ?: ShopSettings().batteryPresets,
+                    boxConditionPresets = obj.optJSONArray("boxConditionPresets")?.let { parseStringList(it) } ?: ShopSettings().boxConditionPresets,
+                    supplierPresets = obj.optJSONArray("supplierPresets")?.let { parseStringList(it) } ?: ShopSettings().supplierPresets,
+                    paymentMethodPresets = obj.optJSONArray("paymentMethodPresets")?.let { parseStringList(it) } ?: ShopSettings().paymentMethodPresets,
+                    bankAccounts = obj.optJSONArray("bankAccounts")?.let { parseStringList(it) } ?: emptyList(),
+                    customExpenseCategories = obj.optJSONArray("customExpenseCategories")?.let { parseStringList(it) } ?: emptyList()
                 )
             }
 
@@ -676,6 +697,7 @@ object GitHubBackupManager {
                             paidAmount = s.optDouble("paidAmount", 0.0),
                             dueAmount = s.optDouble("dueAmount", 0.0),
                             paymentMethod = s.optString("paymentMethod", "Cash"),
+                            paymentBreakdown = s.optString("paymentBreakdown", ""),
                             warrantyInfo = s.optString("warrantyInfo", ""),
                             soldAt = s.optLong("soldAt", System.currentTimeMillis()),
                             remarks = s.optString("remarks", "")
