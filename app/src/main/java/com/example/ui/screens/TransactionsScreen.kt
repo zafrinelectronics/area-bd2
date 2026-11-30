@@ -75,6 +75,12 @@ fun TransactionsScreen(sales: List<Sale>, expenses: List<Expense>) {
     val expenseTotal = expenses.filter { it.type == TransactionType.EXPENSE.name }.sumOf { it.amount }
     val loanReceived = expenses.filter { it.type == TransactionType.LOAN_RECEIVED.name }.sumOf { it.amount }
     val loanRepaid = expenses.filter { it.type == TransactionType.LOAN_REPAYMENT.name }.sumOf { it.amount }
+    val loanBalances = expenses.filter { it.type == TransactionType.LOAN_RECEIVED.name || it.type == TransactionType.LOAN_REPAYMENT.name }
+        .groupBy { entry ->
+            entry.note.substringAfter("Party:", "").substringBefore("|").trim().ifBlank { "নাম উল্লেখ নেই" }
+        }.mapValues { (_, entries) ->
+            entries.sumOf { if (it.type == TransactionType.LOAN_RECEIVED.name) it.amount else -it.amount }
+        }.filterValues { it > 0.0 }.toList().sortedByDescending { it.second }
 
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("লেনদেনের সারসংক্ষেপ", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -103,6 +109,18 @@ fun TransactionsScreen(sales: List<Sale>, expenses: List<Expense>) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("বিক্রয় + আয় − খরচ + ধার − ফেরত", fontWeight = FontWeight.Bold)
                     Text(transactionMoney(salesTotal + incomeTotal - expenseTotal + loanReceived - loanRepaid), fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("কার কাছে কত ধার বাকি", fontWeight = FontWeight.Bold)
+                if (loanBalances.isEmpty()) Text("বর্তমানে কোনো বকেয়া ধার নেই।", style = MaterialTheme.typography.bodySmall)
+                loanBalances.forEach { (party, balance) ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(party)
+                        Text(transactionMoney(balance), fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
         }
