@@ -1,0 +1,25 @@
+package com.example.util
+
+import android.content.Context
+import androidx.work.CoroutineWorker
+import androidx.work.WorkerParameters
+import java.io.File
+import java.util.Calendar
+
+class TelegramBackupWorker(
+    appContext: Context,
+    params: WorkerParameters
+) : CoroutineWorker(appContext, params) {
+    override suspend fun doWork(): Result {
+        val snapshot = File(applicationContext.filesDir, "apple_area_shop_auto_backup.json")
+        if (!snapshot.exists()) return Result.retry()
+        val json = runCatching { snapshot.readText(Charsets.UTF_8) }.getOrElse { return Result.retry() }
+        val result = TelegramBackupManager.sendEncryptedBackup(applicationContext, json)
+        return if (result.isSuccess) {
+            TelegramBackupScheduler.scheduleNextMidnight(applicationContext)
+            Result.success()
+        } else {
+            Result.retry()
+        }
+    }
+}
