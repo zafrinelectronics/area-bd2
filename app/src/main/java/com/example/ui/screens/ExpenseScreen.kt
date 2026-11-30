@@ -664,6 +664,7 @@ fun AddExpenseDialog(
     var customCategory by remember { mutableStateOf("") }
     var amountText by remember { mutableStateOf("") }
     var noteText by remember { mutableStateOf("") }
+    var counterparty by remember { mutableStateOf("") }
     var paymentMethod by remember { mutableStateOf("Cash") }
     var categoryExpanded by remember { mutableStateOf(false) }
 
@@ -780,6 +781,17 @@ fun AddExpenseDialog(
                     }
                 }
 
+                if (isLoan) {
+                    OutlinedTextField(
+                        value = counterparty,
+                        onValueChange = { counterparty = it },
+                        label = { Text(if (selectedType == TransactionType.LOAN_RECEIVED.name) "কার কাছ থেকে ধার নিয়েছেন *" else "কাকে ধার ফেরত দিচ্ছেন *") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text("একই ব্যক্তির ধার গ্রহণ ও ফেরতের সময় একই নাম লিখুন, তাহলে বাকি ধার মিলিয়ে দেখা যাবে।", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+
                 // Notes / Description
                 OutlinedTextField(
                     value = noteText,
@@ -800,10 +812,11 @@ fun AddExpenseDialog(
                     val amount = amountText.toDoubleOrNull() ?: 0.0
                     if (amount > 0) {
                         val category = if (selectedCategory == "অন্যান্য" && customCategory.isNotBlank()) customCategory else selectedCategory
-                        onConfirm(selectedType, category, amount, noteText, paymentMethod)
+                        val finalNote = if (isLoan) "Party: ${counterparty.trim()} | ${noteText.trim()}" else noteText
+                        onConfirm(selectedType, category, amount, finalNote, paymentMethod)
                     }
                 },
-                enabled = (amountText.toDoubleOrNull() ?: 0.0) > 0,
+                enabled = (amountText.toDoubleOrNull() ?: 0.0) > 0 && (!isLoan || counterparty.isNotBlank()),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (isExpense) Color(0xFFE11D48) else Color(0xFF059669)
                 ),
