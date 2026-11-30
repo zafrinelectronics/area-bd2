@@ -150,7 +150,7 @@ fun ExpenseScreen(
         AlertDialog(
             onDismissRequest = { itemToDelete = null },
             title = { Text("হিসাব এন্ট্রি মুছে ফেলবেন?") },
-            text = { Text("আপনি কি নিশ্চিতভাবে এই ${if (item.type == TransactionType.EXPENSE.name) "খরচের" else "আয়ের"} এন্ট্রিটি মুছে ফেলতে চান?") },
+            text = { Text("আপনি কি নিশ্চিতভাবে এই ${when (item.type) { TransactionType.EXPENSE.name -> "খরচের"; TransactionType.LOAN_RECEIVED.name -> "ধার গ্রহণের"; TransactionType.LOAN_REPAYMENT.name -> "ধার ফেরতের"; else -> "আয়ের" }} এন্ট্রিটি মুছে ফেলতে চান?") },
             confirmButton = {
                 Button(
                     onClick = {
@@ -259,6 +259,8 @@ fun ExpenseScreen(
                         )
                     }
 
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("আজ ধার গ্রহণ: ৳ ${InventoryViewModel.formatBdt(cashbookMetrics.todayLoanReceived)}  |  ধার ফেরত: ৳ ${InventoryViewModel.formatBdt(cashbookMetrics.todayLoanRepaid)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(modifier = Modifier.height(10.dp))
 
                     // Today's Net Balance Banner
