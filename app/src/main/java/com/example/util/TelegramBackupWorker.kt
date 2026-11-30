@@ -10,6 +10,7 @@ class TelegramBackupWorker(
     params: WorkerParameters
 ) : CoroutineWorker(appContext, params) {
     override suspend fun doWork(): Result {
+        if (!TelegramBackupManager.isConfigured(applicationContext)) return Result.failure()
         val snapshot = File(applicationContext.filesDir, "apple_area_shop_auto_backup.json")
         if (!snapshot.exists()) return Result.retry()
         val json = runCatching { snapshot.readText(Charsets.UTF_8) }.getOrElse { return Result.retry() }
