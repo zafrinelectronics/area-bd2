@@ -711,7 +711,9 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
         targetSalePrice: Double,
         imei: String,
         notes: String,
-        productType: String
+        productType: String,
+        purchasePaymentStatus: String = "Paid",
+        purchasePaidAmount: Double = purchasePrice
     ) {
         viewModelScope.launch {
             val current = _editingProduct.value
@@ -738,7 +740,9 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
                     targetSalePrice = targetSalePrice,
                     imei = imei.trim(),
                     notes = notes.trim(),
-                    productType = productType
+                    productType = productType,
+                    purchasePaymentStatus = purchasePaymentStatus,
+                    purchasePaidAmount = purchasePaidAmount.coerceIn(0.0, purchasePrice)
                 )
                 repository.updateProduct(updated)
                 triggerAutoCloudBackup()
@@ -757,7 +761,9 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
                     imei = imei.trim(),
                     notes = notes.trim(),
                     status = ProductStatus.IN_STOCK.name,
-                    productType = productType
+                    productType = productType,
+                    purchasePaymentStatus = purchasePaymentStatus,
+                    purchasePaidAmount = purchasePaidAmount.coerceIn(0.0, purchasePrice)
                 )
                 repository.addProduct(newProduct)
                 NotificationHelper.notifyStockAdded(getApplication(), newProduct.model, newProduct.imei)
@@ -781,7 +787,9 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
         targetSalePrice: Double,
         imeis: List<String>,
         notes: String,
-        productType: String
+        productType: String,
+        purchasePaymentStatus: String = "Paid",
+        purchasePaidAmount: Double = purchasePrice
     ) {
         viewModelScope.launch {
             val cleanImeis = imeis.map { it.trim() }
@@ -814,7 +822,9 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
                     imei = imeiItem.trim(),
                     notes = if (imeis.size > 1) "$notes (Item #${index + 1} of ${imeis.size})" else notes,
                     status = ProductStatus.IN_STOCK.name,
-                    productType = productType
+                    productType = productType,
+                    purchasePaymentStatus = purchasePaymentStatus,
+                    purchasePaidAmount = purchasePaidAmount.coerceIn(0.0, purchasePrice)
                 )
             }
             repository.addProducts(products)
