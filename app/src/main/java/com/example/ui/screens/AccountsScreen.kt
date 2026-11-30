@@ -34,17 +34,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.model.ShopSettings
+import com.example.data.model.Expense
+import com.example.data.model.TransactionType
 import com.example.ui.theme.AppleBlue
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccountsScreen(
     settings: ShopSettings,
+    expenses: List<Expense> = emptyList(),
     onSave: (ShopSettings) -> Unit
 ) {
     var bankName by remember { mutableStateOf("") }
     var accountName by remember { mutableStateOf("") }
     var accountNumber by remember { mutableStateOf("") }
+    val trackedAccounts = listOf("Cash", "bKash", "Nagad", "Other") + settings.bankAccounts
+    val accountBalances = trackedAccounts.associateWith { account ->
+        expenses.filter { it.paymentMethod.contains(account, ignoreCase = true) }.sumOf {
+            if (it.type == TransactionType.INCOME.name) it.amount else -it.amount
+        }
+    }
 
     Scaffold(topBar = { TopAppBar(title = { Text("Accounts", fontWeight = FontWeight.Bold) }) }) { padding ->
         LazyColumn(
@@ -72,6 +81,15 @@ fun AccountsScreen(
                             enabled = bankName.isNotBlank() && accountName.isNotBlank() && accountNumber.isNotBlank(),
                             modifier = Modifier.fillMaxWidth()
                         ) { Text("Save Account") }
+                    }
+                }
+            }
+            item { Text("Account Balances", fontWeight = FontWeight.Bold) }
+            items(trackedAccounts) { account ->
+                Card(shape = RoundedCornerShape(12.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(account, fontWeight = FontWeight.Medium)
+                        Text("৳ ${" + "String.format("%.2f", accountBalances[account] ?: 0.0)" + "}", fontWeight = FontWeight.Bold, color = AppleBlue)
                     }
                 }
             }
