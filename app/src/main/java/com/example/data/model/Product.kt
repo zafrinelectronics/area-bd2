@@ -33,5 +33,9 @@ data class Product(
     val returnNotes: String = "",        // রিটার্ন সংক্রান্ত মন্তব্য
     val createdAt: Long = System.currentTimeMillis(),
     @ColumnInfo(defaultValue = "'New'")
-    val productType: String = "New"
+    val productType: String = "New",
+    @ColumnInfo(defaultValue = "'Paid'")
+    val purchasePaymentStatus: String = "Paid",
+    @ColumnInfo(defaultValue = "0.0")
+    val purchasePaidAmount: Double = 0.0
 )
