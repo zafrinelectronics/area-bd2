@@ -190,6 +190,12 @@ fun MainAppContent(viewModel: InventoryViewModel) {
         contract = ActivityResultContracts.RequestPermission()
     ) { _ -> }
 
+    val telegramRestoreLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) viewModel.restoreTelegramBackup(uri)
+    }
+
     LaunchedEffect(Unit) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -781,7 +787,10 @@ fun MainAppContent(viewModel: InventoryViewModel) {
                             viewModel.detectTelegramChatId(token, onDetected)
                         },
                         onTestTelegramBot = { token -> viewModel.testTelegramBot(token) },
-                        onSendTelegramBackupNow = { viewModel.sendTelegramBackupNow() }
+                        onSendTelegramBackupNow = { viewModel.sendTelegramBackupNow() },
+                        onRestoreTelegramBackup = {
+                            telegramRestoreLauncher.launch(arrayOf("application/octet-stream", "*/*"))
+                        }
                     )
                 }
             }
