@@ -13,6 +13,7 @@ import com.example.data.model.Sale
 import com.example.data.model.ShopSettings
 import com.example.data.model.TransactionType
 import android.content.Context
+import android.net.Uri
 import com.example.data.repository.InventoryRepository
 import com.example.data.repository.SettingsManager
 import com.example.util.GitHubBackupConfig
@@ -1245,6 +1246,33 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
                 onSuccess = { it },
                 onFailure = { it.localizedMessage ?: "Telegram backup failed." }
             )
+        }
+    }
+
+    fun restoreTelegramBackup(uri: Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            _telegramBackupMessage.value = "Reading encrypted backup..."
+            try {
+                val encrypted = getApplication<Application>().contentResolver
+                    .openInputStream(uri)?.use { it.readBytes() }
+                    ?: throw IllegalStateException("Could not open the selected backup file.")
+                val raw = TelegramBackupManager.decryptBackup(getApplication(), encrypted).getOrThrow()
+                val backup = GitHubBackupManager.parseBackupJson(raw)
+                    ?: throw IllegalStateException("The backup file could not be read.")
+                repository.restoreDatabase(
+                    products = backup.products,
+                    sales = backup.sales,
+                    expenses = backup.expenses,
+                    employees = backup.employees,
+                    salaryPayments = backup.salaryPayments,
+                    users = emptyList()
+                )
+                backup.shopSettings?.let { saveRestoredSettingsPreservingTabVisibility(it) }
+                _telegramBackupMessage.value = "Telegram backup restored. Existing data was merged where supported."
+                triggerAutoCloudBackup()
+            } catch (error: Exception) {
+                _telegramBackupMessage.value = error.localizedMessage ?: "Telegram backup restore failed."
+            }
         }
     }
 
