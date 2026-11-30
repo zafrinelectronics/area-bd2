@@ -157,7 +157,8 @@ class InventoryRepository(
         paidAmount: Double,
         paymentMethod: String,
         warrantyInfo: String,
-        remarks: String = ""
+        remarks: String = "",
+        paymentBreakdown: String = ""
     ): Long {
         val invoiceNumber = "AABD-" + (System.currentTimeMillis() % 1000000).toString()
         val dueAmount = (salePrice - paidAmount).coerceAtLeast(0.0)
@@ -180,11 +181,35 @@ class InventoryRepository(
             paidAmount = paidAmount,
             dueAmount = dueAmount,
             paymentMethod = paymentMethod,
+            paymentBreakdown = paymentBreakdown,
             warrantyInfo = warrantyInfo,
             soldAt = System.currentTimeMillis(),
             remarks = remarks
         )
-        return saleDao.insertSale(sale)
+        val saleId = saleDao.insertSale(sale)
+        val allocations = try {
+            val json = org.json.JSONArray(paymentBreakdown)
+            (0 until json.length()).mapNotNull { index ->
+                val item = json.optJSONObject(index) ?: return@mapNotNull null
+                val amount = item.optDouble("amount", 0.0)
+                if (amount <= 0.0) null else Triple(item.optString("method", paymentMethod), amount, item.optString("account", ""))
+            }
+        } catch (_: Exception) { emptyList() }
+        val finalAllocations = allocations.ifEmpty { if (paidAmount > 0.0) listOf(Triple(paymentMethod, paidAmount, "")) else emptyList() }
+        finalAllocations.forEachIndexed { index, allocation ->
+            val (method, amount, account) = allocation
+            val ledgerMethod = if (account.isBlank()) method else "$method • $account"
+            expenseDao.insertExpense(Expense(
+                type = TransactionType.INCOME.name,
+                category = "বিক্রয় পেমেন্ট",
+                amount = amount,
+                note = "বিক্রয়: ${product.model} (${product.imei}) / $invoiceNumber",
+                dateMillis = sale.soldAt,
+                paymentMethod = ledgerMethod,
+                referenceId = "SALE_${saleId}_$index"
+            ))
+        }
+        return saleId
     }
 
     suspend fun updateDuePayment(saleId: Long, newPaidAmount: Double, newDueAmount: Double) {
@@ -197,6 +222,7 @@ class InventoryRepository(
 
     suspend fun deleteSale(sale: Sale, restoreStock: Boolean = true) {
         saleDao.deleteSale(sale)
+        expenseDao.deleteExpensesByReferencePrefix("SALE_${sale.id}_")
         if (restoreStock) {
             productDao.updateProductStatus(sale.productId, ProductStatus.IN_STOCK.name)
         }
