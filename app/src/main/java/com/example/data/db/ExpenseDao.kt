@@ -38,6 +38,9 @@ interface ExpenseDao {
     @Query("DELETE FROM expenses WHERE referenceId = :referenceId")
     suspend fun deleteExpenseByReferenceId(referenceId: String)
 
+    @Query("DELETE FROM expenses WHERE referenceId LIKE :referencePrefix || '%'")
+    suspend fun deleteExpensesByReferencePrefix(referencePrefix: String)
+
     @Query("DELETE FROM expenses")
     suspend fun deleteAllExpenses()
 }
