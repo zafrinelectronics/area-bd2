@@ -76,7 +76,11 @@ data class CashbookMetrics(
     val todayBalance: Double = 0.0,
     val periodIncome: Double = 0.0,
     val periodExpense: Double = 0.0,
-    val periodBalance: Double = 0.0
+    val periodBalance: Double = 0.0,
+    val todayLoanReceived: Double = 0.0,
+    val todayLoanRepaid: Double = 0.0,
+    val periodLoanReceived: Double = 0.0,
+    val periodLoanRepaid: Double = 0.0
 )
 
 data class MonthlyReport(
@@ -482,7 +486,19 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
             }
         }.sumOf { it.amount }
 
-        val todayBalance = todayTotalIncome - todayTotalExpense
+        val todayLoanReceived = expenses.filter {
+            it.type == TransactionType.LOAN_RECEIVED.name && run {
+                cal.timeInMillis = it.dateMillis
+                cal.get(Calendar.DAY_OF_YEAR) == todayDay && cal.get(Calendar.YEAR) == todayYear
+            }
+        }.sumOf { it.amount }
+        val todayLoanRepaid = expenses.filter {
+            it.type == TransactionType.LOAN_REPAYMENT.name && run {
+                cal.timeInMillis = it.dateMillis
+                cal.get(Calendar.DAY_OF_YEAR) == todayDay && cal.get(Calendar.YEAR) == todayYear
+            }
+        }.sumOf { it.amount }
+        val todayBalance = todayTotalIncome - todayTotalExpense + todayLoanReceived - todayLoanRepaid
 
         // Period calculations
         val periodExpenses = when (period) {
@@ -539,7 +555,9 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
 
         val pIncome = periodSales.sumOf { it.paidAmount } + periodExpenses.filter { it.type == TransactionType.INCOME.name }.sumOf { it.amount }
         val pExpense = periodExpenses.filter { it.type == TransactionType.EXPENSE.name }.sumOf { it.amount }
-        val pBalance = pIncome - pExpense
+        val pLoanReceived = periodExpenses.filter { it.type == TransactionType.LOAN_RECEIVED.name }.sumOf { it.amount }
+        val pLoanRepaid = periodExpenses.filter { it.type == TransactionType.LOAN_REPAYMENT.name }.sumOf { it.amount }
+        val pBalance = pIncome - pExpense + pLoanReceived - pLoanRepaid
 
         CashbookMetrics(
             todayIncome = todayTotalIncome,
@@ -547,7 +565,11 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
             todayBalance = todayBalance,
             periodIncome = pIncome,
             periodExpense = pExpense,
-            periodBalance = pBalance
+            periodBalance = pBalance,
+            todayLoanReceived = todayLoanReceived,
+            todayLoanRepaid = todayLoanRepaid,
+            periodLoanReceived = pLoanReceived,
+            periodLoanRepaid = pLoanRepaid
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), CashbookMetrics())
 
