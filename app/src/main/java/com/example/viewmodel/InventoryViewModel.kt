@@ -1354,7 +1354,7 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
                             GitHubBackupManager.saveAutoBackupSnapshot(getApplication(), finalSyncedJson)
                             _cloudAuthMessage.value = "Automatic Firebase cloud sync completed."
                             val memberRole = firebaseCloudSync.getMemberRole(ownerUid, firebaseUid.orEmpty())
-                            if (memberRole == "owner") {
+                            if (memberRole == "owner" && TelegramBackupManager.isConfigured(getApplication())) {
                                 TelegramBackupScheduler.enqueueAfterSuccessfulSync(getApplication())
                             }
                         }
