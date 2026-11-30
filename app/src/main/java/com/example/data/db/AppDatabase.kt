@@ -15,7 +15,7 @@ import com.example.data.model.Sale
 
 @Database(
     entities = [Product::class, Sale::class, Expense::class, Employee::class, SalaryPayment::class, AppUser::class],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -38,6 +38,14 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE products ADD COLUMN purchasePaymentStatus TEXT NOT NULL DEFAULT 'Paid'")
+                database.execSQL("ALTER TABLE products ADD COLUMN purchasePaidAmount REAL NOT NULL DEFAULT 0.0")
+                database.execSQL("UPDATE products SET purchasePaidAmount = purchasePrice WHERE purchasePaymentStatus = 'Paid'")
+            }
+        }
+
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
@@ -51,7 +59,7 @@ abstract class AppDatabase : RoomDatabase() {
                     // Intentionally do not use fallbackToDestructiveMigration():
                     // if a future schema version has no migration, fail safely
                     // instead of silently deleting the shop's existing data.
-                    .addMigrations(MIGRATION_4_5, MIGRATION_5_6)
+                    .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                     .build()
                 INSTANCE = instance
                 instance
