@@ -160,6 +160,25 @@ object TelegramBackupManager {
             }.onFailure { Log.e(TAG, "Telegram backup upload failed", it) }
         }
 
+    fun decryptBackup(context: Context, encrypted: ByteArray): Result<String> = runCatching {
+        val password = loadCredentials(context).backupPassword
+        require(password.length >= 8) { "Enter the same backup encryption password used on the original device." }
+        val magic = "AASB1".toByteArray(Charsets.US_ASCII)
+        require(encrypted.size > magic.size + 16 + 12 + 16) { "Backup file is incomplete." }
+        require(encrypted.copyOfRange(0, magic.size).contentEquals(magic)) { "This is not an Apple Area Shop Telegram backup." }
+        val saltStart = magic.size
+        val salt = encrypted.copyOfRange(saltStart, saltStart + 16)
+        val iv = encrypted.copyOfRange(saltStart + 16, saltStart + 28)
+        val ciphertext = encrypted.copyOfRange(saltStart + 28, encrypted.size)
+        val spec = PBEKeySpec(password.toCharArray(), salt, 210_000, 256)
+        val keyBytes = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+            .generateSecret(spec).encoded
+        spec.clearPassword()
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(keyBytes, "AES"), GCMParameterSpec(128, iv))
+        String(cipher.doFinal(ciphertext), Charsets.UTF_8)
+    }
+
     /** File format: magic + salt + IV + AES-GCM ciphertext. */
     private fun encryptBackup(plain: ByteArray, password: String): ByteArray {
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
