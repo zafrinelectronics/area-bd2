@@ -854,7 +854,8 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
         paidAmount: Double,
         paymentMethod: String,
         warrantyInfo: String,
-        remarks: String
+        remarks: String,
+        paymentBreakdown: String = ""
     ) {
         val product = _productToSell.value ?: return
         viewModelScope.launch {
@@ -867,7 +868,8 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
                 paidAmount = paidAmount,
                 paymentMethod = paymentMethod,
                 warrantyInfo = warrantyInfo,
-                remarks = remarks
+                remarks = remarks,
+                paymentBreakdown = paymentBreakdown
             )
             _productToSell.value = null
             val isEn = shopSettings.value.appLanguage.equals("EN", ignoreCase = true)
@@ -893,6 +895,7 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
                 paidAmount = paidAmount,
                 dueAmount = (salePrice - paidAmount).coerceAtLeast(0.0),
                 paymentMethod = paymentMethod,
+                paymentBreakdown = paymentBreakdown,
                 warrantyInfo = warrantyInfo,
                 soldAt = System.currentTimeMillis(),
                 remarks = remarks
