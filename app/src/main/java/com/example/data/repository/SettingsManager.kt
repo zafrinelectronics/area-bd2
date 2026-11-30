@@ -51,6 +51,7 @@ class SettingsManager(context: Context) {
         val batteries = loadList("presets_batteries", listOf("100% (Brand New)", "98%", "95%", "92%", "89%", "85%"))
         val boxes = loadList("presets_boxes", listOf("সিল প্যাক (Sealed Box)", "বক্স সহ (Original Box)", "আইএমইআই ম্যাচিং বক্স", "বক্স ছাড়া (Device Only)", "চার্জার সহ"))
         val suppliers = loadList("presets_suppliers", listOf("Dubai Stock", "USA LL/A", "Singapore ZP/A", "Japan J/A", "Local Dealer", "Customer Exchange"))
+        val models = loadList("presets_models", emptyList())
         val payments = loadList("presets_payments", listOf("ক্যাশ (Cash)", "বিকাশ (bKash)", "নগদ (Nagad)", "ব্যাংক কার্ড", "ক্যাশ + বিকাশ", "Bank Transfer"))
 
         return ShopSettings(
@@ -79,6 +80,7 @@ class SettingsManager(context: Context) {
             showReportsTab = showReportsTab,
             showSettingsTab = showSettingsTab,
             companyPresets = companies,
+            modelPresets = models,
             variantPresets = variants,
             colorPresets = colors,
             batteryPresets = batteries,
@@ -133,6 +135,7 @@ class SettingsManager(context: Context) {
         saveList("presets_batteries", newSettings.batteryPresets)
         saveList("presets_boxes", newSettings.boxConditionPresets)
         saveList("presets_suppliers", newSettings.supplierPresets)
+        saveList("presets_models", newSettings.modelPresets)
         saveList("presets_payments", newSettings.paymentMethodPresets)
         saveList("bank_accounts", newSettings.bankAccounts)
         saveList("custom_expense_categories", newSettings.customExpenseCategories)
