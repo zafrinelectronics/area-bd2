@@ -52,8 +52,13 @@ fun TransactionsScreen(sales: List<Sale>, expenses: List<Expense>) {
                 add(TransactionRow("sale-${sale.id}", sale.soldAt, "বিক্রয়", sale.customerName.ifBlank { "বিক্রয়" }, "ইনভয়েস: ${sale.invoiceNumber} • ${sale.productDetails}", sale.salePrice, sale.paidAmount, sale.dueAmount))
             }
             expenses.forEach { expense ->
-                val isIncome = expense.type == TransactionType.INCOME.name
-                add(TransactionRow("entry-${expense.id}", expense.dateMillis, if (isIncome) "আয়" else "খরচ", expense.category, expense.note.ifBlank { expense.paymentMethod }, expense.amount))
+                val kind = when (expense.type) {
+                    TransactionType.INCOME.name -> "আয়"
+                    TransactionType.LOAN_RECEIVED.name -> "ধার গ্রহণ"
+                    TransactionType.LOAN_REPAYMENT.name -> "ধার ফেরত"
+                    else -> "খরচ"
+                }
+                add(TransactionRow("entry-${expense.id}", expense.dateMillis, kind, expense.category, expense.note.ifBlank { expense.paymentMethod }, expense.amount))
             }
         }.sortedByDescending { it.time }
     }
@@ -61,11 +66,15 @@ fun TransactionsScreen(sales: List<Sale>, expenses: List<Expense>) {
         "বিক্রয়" -> rows.filter { it.kind == "বিক্রয়" }
         "আয়" -> rows.filter { it.kind == "আয়" }
         "খরচ" -> rows.filter { it.kind == "খরচ" }
+        "ধার গ্রহণ" -> rows.filter { it.kind == "ধার গ্রহণ" }
+        "ধার ফেরত" -> rows.filter { it.kind == "ধার ফেরত" }
         else -> rows
     }
     val salesTotal = sales.sumOf { it.salePrice }
     val incomeTotal = expenses.filter { it.type == TransactionType.INCOME.name }.sumOf { it.amount }
-    val expenseTotal = expenses.filter { it.type != TransactionType.INCOME.name }.sumOf { it.amount }
+    val expenseTotal = expenses.filter { it.type == TransactionType.EXPENSE.name }.sumOf { it.amount }
+    val loanReceived = expenses.filter { it.type == TransactionType.LOAN_RECEIVED.name }.sumOf { it.amount }
+    val loanRepaid = expenses.filter { it.type == TransactionType.LOAN_REPAYMENT.name }.sumOf { it.amount }
 
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("লেনদেনের সারসংক্ষেপ", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -84,13 +93,21 @@ fun TransactionsScreen(sales: List<Sale>, expenses: List<Expense>) {
                     Text(transactionMoney(expenseTotal), fontWeight = FontWeight.SemiBold)
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("বিক্রয় + অন্যান্য আয় − খরচ", fontWeight = FontWeight.Bold)
-                    Text(transactionMoney(salesTotal + incomeTotal - expenseTotal), fontWeight = FontWeight.Bold)
+                    Text("ধার গ্রহণ")
+                    Text(transactionMoney(loanReceived), fontWeight = FontWeight.SemiBold)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("ধার ফেরত")
+                    Text(transactionMoney(loanRepaid), fontWeight = FontWeight.SemiBold)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("বিক্রয় + আয় − খরচ + ধার − ফেরত", fontWeight = FontWeight.Bold)
+                    Text(transactionMoney(salesTotal + incomeTotal - expenseTotal + loanReceived - loanRepaid), fontWeight = FontWeight.Bold)
                 }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("সব", "বিক্রয়", "আয়", "খরচ").forEach { filter ->
+            listOf("সব", "বিক্রয়", "আয়", "খরচ", "ধার গ্রহণ", "ধার ফেরত").forEach { filter ->
                 FilterChip(selected = selected == filter, onClick = { selected = filter }, label = { Text(filter) })
             }
         }
