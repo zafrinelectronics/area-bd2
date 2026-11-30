@@ -21,6 +21,7 @@ data class Sale(
     val paidAmount: Double,        // পরিশোধিত টাকা (৳)
     val dueAmount: Double,         // বকেয়া টাকা (৳)
     val paymentMethod: String,     // ক্যাশ, বিকাশ, নগদ, ব্যাংক কার্ড
+    val paymentBreakdown: String = "", // JSON list of payment channels, amounts and optional bank account
     val warrantyInfo: String,      // ওয়ারেন্টি বিবরণ
     val soldAt: Long = System.currentTimeMillis(),
     val remarks: String = ""
