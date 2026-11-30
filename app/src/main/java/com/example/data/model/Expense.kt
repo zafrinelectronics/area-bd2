@@ -32,7 +32,9 @@ object ExpenseCategories {
         "মোবাইল পার্টস ও টুলস",
         "দোকান সাজসজ্জা ও মেরামত",
         "মার্কেটিং ও বিজ্ঞাপন",
-        "অন্যান্য খরচ"
+        "অন্যান্য খরচ",
+        "Stock Purchase",
+        "Supplier Payment"
     )
 
     val commonIncomeCategories = listOf(
