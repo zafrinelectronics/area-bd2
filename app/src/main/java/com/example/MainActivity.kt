@@ -438,7 +438,7 @@ fun MainAppContent(viewModel: InventoryViewModel) {
                 initialBatchMode = isBatchMode,
                 shopSettings = shopSettings,
                 onUpdateShopSettings = { viewModel.updateShopSettings(it) },
-                onSave = { company, model, variant, color, battery, box, supplier, purchasePrice, targetPrice, imei, notes, productType ->
+                onSave = { company, model, variant, color, battery, box, supplier, purchasePrice, targetPrice, imei, notes, productType, purchasePaymentStatus, purchasePaidAmount ->
                     viewModel.saveProduct(
                         company = company,
                         model = model,
@@ -451,10 +451,12 @@ fun MainAppContent(viewModel: InventoryViewModel) {
                         targetSalePrice = targetPrice,
                         imei = imei,
                         notes = notes,
-                        productType = productType
+                        productType = productType,
+                        purchasePaymentStatus = purchasePaymentStatus,
+                        purchasePaidAmount = purchasePaidAmount
                     )
                 },
-                onSaveBatch = { company, model, variant, color, battery, box, supplier, purchasePrice, targetPrice, imeis, notes, productType ->
+                onSaveBatch = { company, model, variant, color, battery, box, supplier, purchasePrice, targetPrice, imeis, notes, productType, purchasePaymentStatus, purchasePaidAmount ->
                     viewModel.saveBatchProducts(
                         company = company,
                         model = model,
@@ -467,7 +469,9 @@ fun MainAppContent(viewModel: InventoryViewModel) {
                         targetSalePrice = targetPrice,
                         imeis = imeis,
                         notes = notes,
-                        productType = productType
+                        productType = productType,
+                        purchasePaymentStatus = purchasePaymentStatus,
+                        purchasePaidAmount = purchasePaidAmount
                     )
                 },
                 onBack = { viewModel.closeAddEdit() }
