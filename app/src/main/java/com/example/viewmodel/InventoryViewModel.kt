@@ -20,6 +20,8 @@ import com.example.util.GitHubBackupManager
 import com.example.util.GitHubSyncResult
 import com.example.util.NotificationHelper
 import com.example.util.ParsedBackupData
+import com.example.util.TelegramBackupManager
+import com.example.util.TelegramBackupScheduler
 import com.example.data.model.AppUser
 import com.example.data.cloud.FirebaseCloudAuth
 import com.example.data.cloud.FirebaseCloudSync
@@ -184,6 +186,9 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
     val isCloudAuthBusy: StateFlow<Boolean> = _isCloudAuthBusy.asStateFlow()
     private val _cloudAuthMessage = MutableStateFlow<String?>(null)
     val cloudAuthMessage: StateFlow<String?> = _cloudAuthMessage.asStateFlow()
+
+    private val _telegramBackupMessage = MutableStateFlow<String?>(null)
+    val telegramBackupMessage: StateFlow<String?> = _telegramBackupMessage.asStateFlow()
 
     private val cloudPrefs = application.getSharedPreferences("apple_area_bd_cloud_prefs", Context.MODE_PRIVATE)
     private val cloudDeviceId: String = cloudPrefs.getString("device_id", null)
@@ -1196,6 +1201,53 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
         )
     }
 
+    fun saveTelegramBackupSettings(token: String, chatId: String, password: String) {
+        viewModelScope.launch {
+            try {
+                TelegramBackupManager.saveCredentials(getApplication(), token, chatId, password)
+                TelegramBackupScheduler.scheduleDaily(getApplication())
+                _telegramBackupMessage.value = "Telegram backup settings saved. Daily backup is scheduled near midnight."
+            } catch (error: Exception) {
+                _telegramBackupMessage.value = error.localizedMessage ?: "Could not save Telegram backup settings."
+            }
+        }
+    }
+
+    fun detectTelegramChatId(token: String, onDetected: (String) -> Unit) {
+        viewModelScope.launch {
+            val result = TelegramBackupManager.detectChatId(token)
+            result.onSuccess { chatId ->
+                onDetected(chatId)
+                _telegramBackupMessage.value = "Telegram Chat ID detected."
+            }.onFailure { error ->
+                _telegramBackupMessage.value = error.localizedMessage ?: "Could not detect Telegram Chat ID."
+            }
+        }
+    }
+
+    fun testTelegramBot(token: String) {
+        viewModelScope.launch {
+            val result = TelegramBackupManager.testBot(token)
+            _telegramBackupMessage.value = result.fold(
+                onSuccess = { "Telegram bot connected: @$it" },
+                onFailure = { it.localizedMessage ?: "Telegram bot connection failed." }
+            )
+        }
+    }
+
+    fun sendTelegramBackupNow() {
+        viewModelScope.launch(Dispatchers.IO) {
+            _telegramBackupMessage.value = "Preparing encrypted backup..."
+            val json = getFullBackupJson()
+            GitHubBackupManager.saveAutoBackupSnapshot(getApplication(), json)
+            val result = TelegramBackupManager.sendEncryptedBackup(getApplication(), json)
+            _telegramBackupMessage.value = result.fold(
+                onSuccess = { it },
+                onFailure = { it.localizedMessage ?: "Telegram backup failed." }
+            )
+        }
+    }
+
     fun saveGitHubConfig(config: GitHubBackupConfig) {
         _githubConfig.value = config
         GitHubBackupManager.saveConfig(getApplication(), config)
@@ -1269,6 +1321,10 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
                             cloudData.shopSettings?.let { saveRestoredSettingsPreservingTabVisibility(it) }
                             firebaseCloudSync.sync(ownerUid, getFullBackupJson(), deviceId = cloudDeviceId)
                             _cloudAuthMessage.value = "Automatic Firebase cloud sync completed."
+                            val memberRole = firebaseCloudSync.getMemberRole(ownerUid, firebaseUid.orEmpty())
+                            if (memberRole == "owner") {
+                                TelegramBackupScheduler.enqueueAfterSuccessfulSync(getApplication())
+                            }
                         }
                     } catch (cloudError: Exception) {
                         _cloudAuthMessage.value = cloudError.localizedMessage
