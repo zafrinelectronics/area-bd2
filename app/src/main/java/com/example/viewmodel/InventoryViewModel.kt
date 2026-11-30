@@ -1349,7 +1349,9 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
                                 users = emptyList()
                             )
                             cloudData.shopSettings?.let { saveRestoredSettingsPreservingTabVisibility(it) }
-                            firebaseCloudSync.sync(ownerUid, getFullBackupJson(), deviceId = cloudDeviceId)
+                            val finalSyncedJson = getFullBackupJson()
+                            firebaseCloudSync.sync(ownerUid, finalSyncedJson, deviceId = cloudDeviceId)
+                            GitHubBackupManager.saveAutoBackupSnapshot(getApplication(), finalSyncedJson)
                             _cloudAuthMessage.value = "Automatic Firebase cloud sync completed."
                             val memberRole = firebaseCloudSync.getMemberRole(ownerUid, firebaseUid.orEmpty())
                             if (memberRole == "owner") {
