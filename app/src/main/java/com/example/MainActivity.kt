@@ -727,7 +727,13 @@ fun MainAppContent(viewModel: InventoryViewModel) {
                         onAddPurchase = { viewModel.openAddProduct() }
                     )
                     AppTab.CUSTOMERS -> CustomersScreen(sales = allSales)
-                    AppTab.SUPPLIERS -> SuppliersScreen(products = allProducts)
+                    AppTab.SUPPLIERS -> SuppliersScreen(
+                        products = allProducts,
+                        expenses = allExpenses,
+                        onAddPayment = { supplier, amount, method, note ->
+                            viewModel.addExpense("EXPENSE", "Supplier Payment", amount, "Supplier: $supplier | $note", method)
+                        }
+                    )
                     AppTab.TRANSACTIONS -> TransactionsScreen(sales = allSales, expenses = allExpenses)
                     AppTab.REPORTS -> ReportsScreen(
                         report = reportData,
