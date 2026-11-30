@@ -1203,9 +1203,11 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun saveTelegramBackupSettings(token: String, chatId: String, password: String) {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             try {
                 TelegramBackupManager.saveCredentials(getApplication(), token, chatId, password)
+                val snapshot = getFullBackupJson()
+                GitHubBackupManager.saveAutoBackupSnapshot(getApplication(), snapshot)
                 TelegramBackupScheduler.scheduleDaily(getApplication())
                 _telegramBackupMessage.value = "Telegram backup settings saved. Daily backup is scheduled near midnight."
             } catch (error: Exception) {
