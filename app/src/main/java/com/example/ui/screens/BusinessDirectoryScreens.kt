@@ -88,23 +88,77 @@ fun CustomersScreen(sales: List<Sale>) {
 }
 
 @Composable
-fun SuppliersScreen(products: List<Product>) {
-    val suppliers = products.filter { it.supplier.isNotBlank() }.groupBy { it.supplier.trim() }.toList().sortedBy { it.first.lowercase() }
+fun SuppliersScreen(
+    products: List<Product>,
+    expenses: List<com.example.data.model.Expense> = emptyList(),
+    onAddPayment: (supplier: String, amount: Double, paymentMethod: String, note: String) -> Unit = { _, _, _, _ -> }
+) {
+    val suppliers = products.filter { it.supplier.isNotBlank() }
+        .groupBy { it.supplier.trim() }.toList().sortedBy { it.first.lowercase() }
+    var paymentSupplier by remember { mutableStateOf<String?>(null) }
+    var amountText by remember { mutableStateOf("") }
+    var noteText by remember { mutableStateOf("") }
+    var paymentMethod by remember { mutableStateOf("Cash") }
+
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("সাপ্লায়ার তালিকা", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text("পণ্যের তথ্য থেকে সংগৃহীত সরবরাহকারীর নাম", style = MaterialTheme.typography.bodySmall)
+        Text("Supplier Bills & Payables", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text("প্রতিটি সাপ্লায়ারের কেনা বিল, পরিশোধ ও বকেয়া হিসাব", style = MaterialTheme.typography.bodySmall)
         Text("মোট সাপ্লায়ার: ${suppliers.size}", fontWeight = FontWeight.SemiBold)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(suppliers, key = { it.first }) { (name, items) ->
+                val billTotal = items.sumOf { it.purchasePrice }
+                val paidAtPurchase = items.sumOf { it.purchasePaidAmount.coerceAtMost(it.purchasePrice) }
+                val additionalPayments = expenses.filter {
+                    it.type == "EXPENSE" && it.category == "Supplier Payment" &&
+                        it.note.startsWith("Supplier: $name |")
+                }.sumOf { it.amount }
+                val due = (billTotal - paidAtPurchase - additionalPayments).coerceAtLeast(0.0)
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(name, fontWeight = FontWeight.SemiBold)
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                         Text("পণ্যের সংখ্যা: ${items.size}")
-                        Text("মোট ক্রয়মূল্য: ${taka(items.sumOf { it.purchasePrice })}")
+                        Text("মোট বিল: ${taka(billTotal)}")
+                        Text("স্টক যোগের সময় পরিশোধ: ${taka(paidAtPurchase)}")
+                        Text("পরে পরিশোধ: ${taka(additionalPayments)}")
+                        Text("বর্তমান বকেয়া: ${taka(due)}", color = if (due > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        Button(onClick = { paymentSupplier = name; amountText = ""; noteText = ""; paymentMethod = "Cash" }, enabled = due > 0) {
+                            Text("সাপ্লায়ারকে টাকা পরিশোধ")
+                        }
+                        Text("বিলের পণ্য:", fontWeight = FontWeight.SemiBold)
+                        items.forEach { product ->
+                            Text("• ${product.model} / ${product.imei} — ${taka(product.purchasePrice)} — ${product.purchasePaymentStatus}", style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 }
             }
         }
+    }
+    paymentSupplier?.let { supplier ->
+        AlertDialog(
+            onDismissRequest = { paymentSupplier = null },
+            title = { Text("$supplier — বিল পরিশোধ") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(amountText, { amountText = it.filter { ch -> ch.isDigit() || ch == '.' } }, label = { Text("পরিশোধের পরিমাণ (৳)") }, singleLine = true)
+                    OutlinedTextField(noteText, { noteText = it }, label = { Text("নোট (ঐচ্ছিক)") }, singleLine = true)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("Cash", "bKash", "Nagad", "Bank").forEach { method ->
+                            TextButton(onClick = { paymentMethod = method }) { Text(if (paymentMethod == method) "✓ $method" else method) }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val amount = amountText.toDoubleOrNull() ?: 0.0
+                    if (amount > 0) {
+                        onAddPayment(supplier, amount, paymentMethod, noteText)
+                        paymentSupplier = null
+                    }
+                }, enabled = (amountText.toDoubleOrNull() ?: 0.0) > 0) { Text("সংরক্ষণ") }
+            },
+            dismissButton = { TextButton(onClick = { paymentSupplier = null }) { Text("বাতিল") } }
+        )
     }
 }
 
