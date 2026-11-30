@@ -642,7 +642,7 @@ fun ExpenseItemCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddExpenseDialog(
     initialType: String,
@@ -687,33 +687,36 @@ fun AddExpenseDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 // Transaction type selector
-                androidx.compose.foundation.layout.FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    listOf(
-                        TransactionType.EXPENSE.name to "খরচ",
-                        TransactionType.INCOME.name to "আয়",
-                        TransactionType.LOAN_RECEIVED.name to "ধার গ্রহণ",
-                        TransactionType.LOAN_REPAYMENT.name to "ধার ফেরত"
-                    ).forEach { (type, label) ->
-                        FilterChip(
-                            selected = selectedType == type,
-                            onClick = {
-                                selectedType = type
-                                selectedCategory = when (type) {
-                                    TransactionType.EXPENSE.name -> (ExpenseCategories.commonExpenseCategories + customExpenseCategories).first()
-                                    TransactionType.INCOME.name -> ExpenseCategories.commonIncomeCategories.first()
-                                    TransactionType.LOAN_RECEIVED.name -> "Loan Received"
-                                    else -> "Loan Repayment"
-                                }
-                            },
-                            label = { Text(label, fontWeight = FontWeight.Bold) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = if (type == TransactionType.EXPENSE.name || type == TransactionType.LOAN_REPAYMENT.name) Color(0xFFEF4444) else Color(0xFF10B981),
-                                selectedLabelColor = Color.White
-                            )
-                        )
+                val transactionChoices = listOf(
+                    TransactionType.EXPENSE.name to "খরচ",
+                    TransactionType.INCOME.name to "আয়",
+                    TransactionType.LOAN_RECEIVED.name to "ধার গ্রহণ",
+                    TransactionType.LOAN_REPAYMENT.name to "ধার ফেরত"
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    transactionChoices.chunked(2).forEach { choiceRow ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            choiceRow.forEach { (type, label) ->
+                                FilterChip(
+                                    selected = selectedType == type,
+                                    onClick = {
+                                        selectedType = type
+                                        selectedCategory = when (type) {
+                                            TransactionType.EXPENSE.name -> (ExpenseCategories.commonExpenseCategories + customExpenseCategories).first()
+                                            TransactionType.INCOME.name -> ExpenseCategories.commonIncomeCategories.first()
+                                            TransactionType.LOAN_RECEIVED.name -> "Loan Received"
+                                            else -> "Loan Repayment"
+                                        }
+                                    },
+                                    label = { Text(label, fontWeight = FontWeight.Bold) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = if (type == TransactionType.EXPENSE.name || type == TransactionType.LOAN_REPAYMENT.name) Color(0xFFEF4444) else Color(0xFF10B981),
+                                        selectedLabelColor = Color.White
+                                    ),
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
                     }
                 }
 
