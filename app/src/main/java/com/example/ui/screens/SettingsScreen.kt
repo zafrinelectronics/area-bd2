@@ -117,7 +117,12 @@ fun SettingsScreen(
     onJoinShopWithPairingCode: (String) -> Unit = {},
     onCloudSignIn: (String, String) -> Unit = { _, _ -> },
     onCloudSignOut: () -> Unit = {},
-    onCreateNewCloudShop: () -> Unit = {}
+    onCreateNewCloudShop: () -> Unit = {},
+    telegramBackupMessage: String? = null,
+    onSaveTelegramBackup: (String, String, String) -> Unit = { _, _, _ -> },
+    onDetectTelegramChatId: (String, (String) -> Unit) -> Unit = { _, _ -> },
+    onTestTelegramBot: (String) -> Unit = {},
+    onSendTelegramBackupNow: () -> Unit = {}
 ) {
     val strings = LocalAppStrings.current
     val isEnglish = strings.tabDashboard == "Dashboard"
@@ -656,6 +661,18 @@ fun SettingsScreen(
                 onSignOut = onCloudSignOut,
                 isAdmin = currentUser?.isAdmin == true
             )
+        }
+
+        if (currentUser?.isAdmin == true) {
+            item {
+                TelegramBackupSettingsCard(
+                    message = telegramBackupMessage,
+                    onSave = onSaveTelegramBackup,
+                    onDetectChatId = onDetectTelegramChatId,
+                    onTestBot = onTestTelegramBot,
+                    onBackupNow = onSendTelegramBackupNow
+                )
+            }
         }
 
         if (currentUser?.isAdmin == true) {
@@ -1813,5 +1830,80 @@ fun SettingsScreen(
             }
         }
 
+    }
+}
+
+@Composable
+private fun TelegramBackupSettingsCard(
+    message: String?,
+    onSave: (String, String, String) -> Unit,
+    onDetectChatId: (String, (String) -> Unit) -> Unit,
+    onTestBot: (String) -> Unit,
+    onBackupNow: () -> Unit
+) {
+    var botToken by remember { mutableStateOf("") }
+    var chatId by remember { mutableStateOf("") }
+    var backupPassword by remember { mutableStateOf("") }
+
+    ElevatedCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text("Telegram Automatic Backup", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "Send an encrypted full-data backup after successful Firebase sync and every day near 12:00 AM. Keep your backup password safe; it is required to decrypt the backup on another device.",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            OutlinedTextField(
+                value = botToken,
+                onValueChange = { botToken = it },
+                label = { Text("Telegram Bot Token") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+            OutlinedTextField(
+                value = chatId,
+                onValueChange = { chatId = it },
+                label = { Text("Telegram Chat ID") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+            OutlinedButton(
+                onClick = {
+                    onDetectChatId(botToken) { detected -> chatId = detected }
+                },
+                enabled = botToken.isNotBlank(),
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Detect Chat ID") }
+            OutlinedTextField(
+                value = backupPassword,
+                onValueChange = { backupPassword = it },
+                label = { Text("Backup Encryption Password (8+ characters)") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+            Button(
+                onClick = { onSave(botToken, chatId, backupPassword) },
+                enabled = botToken.isNotBlank() && chatId.isNotBlank() && backupPassword.length >= 8,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Save Telegram Backup Settings") }
+            OutlinedButton(
+                onClick = { onTestBot(botToken) },
+                enabled = botToken.isNotBlank(),
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Test Telegram Bot") }
+            OutlinedButton(
+                onClick = onBackupNow,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Send Backup Now") }
+            if (!message.isNullOrBlank()) {
+                Text(message, fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+            }
+        }
     }
 }
