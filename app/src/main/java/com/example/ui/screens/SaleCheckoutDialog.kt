@@ -69,7 +69,8 @@ fun SaleCheckoutDialog(
         paidAmount: Double,
         paymentMethod: String,
         warrantyInfo: String,
-        remarks: String
+        remarks: String,
+        paymentBreakdown: String
     ) -> Unit
 ) {
     var customerName by remember { mutableStateOf("") }
@@ -77,18 +78,18 @@ fun SaleCheckoutDialog(
     var customerAddress by remember { mutableStateOf("") }
 
     var salePriceStr by remember { mutableStateOf(product.targetSalePrice.toLong().toString()) }
-    var paidAmountStr by remember { mutableStateOf(product.targetSalePrice.toLong().toString()) }
-    var paymentMethod by remember { mutableStateOf(shopSettings.paymentMethodPresets.firstOrNull() ?: "ক্যাশ (Cash)") }
+    var selectedPaymentMethods by remember { mutableStateOf(setOf("Cash")) }
+    var paymentAmounts by remember { mutableStateOf(mapOf("Cash" to product.targetSalePrice.toLong().toString())) }
     var selectedBankAccount by remember { mutableStateOf(shopSettings.bankAccounts.firstOrNull().orEmpty()) }
     var warrantyInfo by remember { mutableStateOf(shopSettings.fullWarrantyText) }
     var remarks by remember { mutableStateOf("") }
 
     var validationError by remember { mutableStateOf<String?>(null) }
 
-    val paymentMethods = (shopSettings.paymentMethodPresets + "Bank Transfer").distinct()
+    val paymentMethods = listOf("Cash", "bKash", "Nagad", "Bank Transfer", "Other")
 
     val salePrice = salePriceStr.toDoubleOrNull() ?: 0.0
-    val paidAmount = paidAmountStr.toDoubleOrNull() ?: 0.0
+    val paidAmount = selectedPaymentMethods.sumOf { paymentAmounts[it]?.toDoubleOrNull() ?: 0.0 }
     val dueAmount = (salePrice - paidAmount).coerceAtLeast(0.0)
     val estimatedProfit = salePrice - product.purchasePrice
 
@@ -263,8 +264,8 @@ fun SaleCheckoutDialog(
                         onValueChange = {
                             salePriceStr = it
                             // If paid wasn't modified separately, keep in sync
-                            if (paidAmountStr.isBlank() || paidAmountStr == salePriceStr) {
-                                paidAmountStr = it
+                            if (selectedPaymentMethods == setOf("Cash")) {
+                                paymentAmounts = paymentAmounts + ("Cash" to it)
                             }
                         },
                         label = { Text("বিক্রয় মূল্য (৳) *") },
@@ -276,17 +277,10 @@ fun SaleCheckoutDialog(
                         shape = RoundedCornerShape(12.dp)
                     )
 
-                    OutlinedTextField(
-                        value = paidAmountStr,
-                        onValueChange = { paidAmountStr = it },
-                        label = { Text("পরিশোধিত টাকা (৳) *") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("paid_amount_input"),
-                        shape = RoundedCornerShape(12.dp)
-                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("পরিশোধিত: ৳ ${InventoryViewModel.formatBdt(paidAmount)}", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("একাধিক মাধ্যমের টাকা নিচে ভাগ করে দিন", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
 
                 // Due & Profit Summary Pill
@@ -337,21 +331,25 @@ fun SaleCheckoutDialog(
                     }
                 }
 
-                // Payment Method
+                // Multiple payment methods and per-channel amounts
                 Text(
-                    text = "পেমেন্ট মাধ্যম (Payment Method):",
+                    text = "পেমেন্ট মাধ্যম (একাধিক নির্বাচন করতে পারবেন):",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium
                 )
-
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     paymentMethods.forEach { method ->
                         FilterChip(
-                            selected = paymentMethod == method,
-                            onClick = { paymentMethod = method },
+                            selected = method in selectedPaymentMethods,
+                            onClick = {
+                                selectedPaymentMethods = if (method in selectedPaymentMethods) {
+                                    if (selectedPaymentMethods.size > 1) selectedPaymentMethods - method else selectedPaymentMethods
+                                } else selectedPaymentMethods + method
+                                if (method !in paymentAmounts) paymentAmounts = paymentAmounts + (method to "")
+                            },
                             label = { Text(method, fontSize = 11.sp) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = AppleBlue,
@@ -360,11 +358,21 @@ fun SaleCheckoutDialog(
                         )
                     }
                 }
-
-                if (paymentMethod.contains("Bank Transfer", ignoreCase = true)) {
+                selectedPaymentMethods.sorted().forEach { method ->
+                    OutlinedTextField(
+                        value = paymentAmounts[method].orEmpty(),
+                        onValueChange = { value -> paymentAmounts = paymentAmounts + (method to value) },
+                        label = { Text("$method থেকে প্রাপ্ত টাকা (৳)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                }
+                if ("Bank Transfer" in selectedPaymentMethods) {
                     Text("ব্যাংক অ্যাকাউন্ট নির্বাচন করুন:", fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     if (shopSettings.bankAccounts.isEmpty()) {
-                        Text("আগে বাম পাশের Quick Menu > Accounts থেকে ব্যাংক অ্যাকাউন্ট যোগ করুন।", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                        Text("আগে Quick Menu > Accounts থেকে ব্যাংক অ্যাকাউন্ট যোগ করুন।", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                     } else {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             shopSettings.bankAccounts.forEach { account ->
@@ -378,6 +386,12 @@ fun SaleCheckoutDialog(
                         }
                     }
                 }
+                Text(
+                    text = "মোট প্রাপ্ত: ৳ ${InventoryViewModel.formatBdt(paidAmount)}",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = AppleBlue
+                )
 
                 // Warranty
                 OutlinedTextField(
@@ -419,12 +433,30 @@ fun SaleCheckoutDialog(
                             validationError = if (isEnglish) "Please enter a valid sale price." else "সঠিক বিক্রয় মূল্য লিখুন।"
                             return@Button
                         }
-                        if (paymentMethod.contains("Bank Transfer", ignoreCase = true) && selectedBankAccount.isBlank()) {
+                        if (paidAmount < 0.0 || paidAmount > salePrice) {
+                            validationError = "প্রাপ্ত টাকার যোগফল বিক্রয় মূল্যের বেশি হতে পারবে না।"
+                            return@Button
+                        }
+                        if (paidAmount <= 0.0) {
+                            validationError = "অন্তত একটি পেমেন্ট মাধ্যমের টাকার পরিমাণ লিখুন।"
+                            return@Button
+                        }
+                        if ("Bank Transfer" in selectedPaymentMethods && selectedBankAccount.isBlank()) {
                             validationError = "ব্যাংক ট্রান্সফারের জন্য একটি সংরক্ষিত ব্যাংক অ্যাকাউন্ট নির্বাচন করুন।"
                             return@Button
                         }
                         validationError = null
-                        val finalPaymentMethod = if (paymentMethod.contains("Bank Transfer", ignoreCase = true)) "$paymentMethod • $selectedBankAccount" else paymentMethod
+                        val finalPaymentMethod = selectedPaymentMethods.sorted().joinToString(" + ")
+                        val paymentJson = org.json.JSONArray().apply {
+                            selectedPaymentMethods.sorted().forEach { method ->
+                                val amount = paymentAmounts[method]?.toDoubleOrNull() ?: 0.0
+                                if (amount > 0.0) put(org.json.JSONObject().apply {
+                                    put("method", method)
+                                    put("amount", amount)
+                                    put("account", if (method == "Bank Transfer") selectedBankAccount else "")
+                                })
+                            }
+                        }.toString()
                         onConfirmSale(
                             finalCustomerName,
                             finalCustomerPhone,
@@ -433,7 +465,8 @@ fun SaleCheckoutDialog(
                             paidAmount,
                             finalPaymentMethod,
                             warrantyInfo,
-                            remarks.trim()
+                            remarks.trim(),
+                            paymentJson
                         )
                     },
                     modifier = Modifier
