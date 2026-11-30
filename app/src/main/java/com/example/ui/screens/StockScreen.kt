@@ -272,13 +272,9 @@ fun StockScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    // Single Stock Add
                     Button(
                         onClick = onAddProductClick,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(44.dp)
-                            .testTag("stock_add_button"),
+                        modifier = Modifier.weight(1f).height(44.dp).testTag("stock_add_button"),
                         colors = ButtonDefaults.buttonColors(containerColor = AppleBlue),
                         shape = RoundedCornerShape(12.dp)
                     ) {
@@ -286,14 +282,9 @@ fun StockScreen(
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(if (isEnglish) "Add Single" else "স্টক যোগ", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
-
-                    // Bulk Stock Add
                     Button(
                         onClick = onBulkAddClick,
-                        modifier = Modifier
-                            .weight(1.2f)
-                            .height(44.dp)
-                            .testTag("stock_bulk_add_button"),
+                        modifier = Modifier.weight(1.2f).height(44.dp).testTag("stock_bulk_add_button"),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4F46E5)),
                         shape = RoundedCornerShape(12.dp)
                     ) {
@@ -301,32 +292,31 @@ fun StockScreen(
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(if (isEnglish) "Bulk Add (Multiple)" else "বাল্ক স্টক যোগ", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
-
                 }
-                           // Historical stock snapshot by selected date
-                item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
-                    ) {
-                        Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("তারিখ অনুযায়ী স্টক হিসাব", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Button(onClick = { showStockDatePicker = true }, modifier = Modifier.weight(1f)) {
-                                    Text(selectedStockDate?.let { SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date(it)) } ?: "তারিখ নির্বাচন করুন")
-                                }
-                                if (selectedStockDate != null) TextButton(onClick = { selectedStockDate = null }) { Text("রিসেট") }
+            }
+
+            // Historical stock snapshot by selected date
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("তারিখ অনুযায়ী স্টক হিসাব", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Button(onClick = { showStockDatePicker = true }, modifier = Modifier.weight(1f)) {
+                                Text(selectedStockDate?.let { SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date(it)) } ?: "তারিখ নির্বাচন করুন")
                             }
-                            stockDateSummary?.let { (count, added, dateLabel) ->
-                                Text("$dateLabel তারিখে স্টকে ছিল: $count টি", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                                Text("এর পর নতুন যোগ হয়েছে: $added টি", fontSize = 12.sp, color = AppleBlue)
-                            } ?: Text("একটি তারিখ নির্বাচন করলে ওই দিনের স্টক ও পরবর্তী সংযোজন দেখা যাবে।", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (selectedStockDate != null) TextButton(onClick = { selectedStockDate = null }) { Text("রিসেট") }
                         }
+                        stockDateSummary?.let { (count, added, dateLabel) ->
+                            Text("$dateLabel তারিখে স্টকে ছিল: $count টি", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                            Text("এর পর নতুন যোগ হয়েছে: $added টি", fontSize = 12.sp, color = AppleBlue)
+                        } ?: Text("একটি তারিখ নির্বাচন করলে ওই দিনের স্টক ও পরবর্তী সংযোজন দেখা যাবে।", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-
-                 }
+            }
 
             // In-stock active badge
             item {
