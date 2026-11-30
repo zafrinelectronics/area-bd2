@@ -87,7 +87,9 @@ fun AddEditProductScreen(
         targetSalePrice: Double,
         imei: String,
         notes: String,
-        productType: String
+        productType: String,
+        purchasePaymentStatus: String,
+        purchasePaidAmount: Double
     ) -> Unit,
     onSaveBatch: (
         company: String,
@@ -101,8 +103,10 @@ fun AddEditProductScreen(
         targetSalePrice: Double,
         imeis: List<String>,
         notes: String,
-        productType: String
-    ) -> Unit = { _, _, _, _, _, _, _, _, _, _, _, _ -> },
+        productType: String,
+        purchasePaymentStatus: String,
+        purchasePaidAmount: Double
+    ) -> Unit = { _, _, _, _, _, _, _, _, _, _, _, _, _, _ -> },
     initialBatchMode: Boolean = false,
     onBack: () -> Unit
 ) {
@@ -129,6 +133,8 @@ fun AddEditProductScreen(
     var purchasePriceStr by remember { mutableStateOf(editingProduct?.purchasePrice?.let { if (it > 0) it.toLong().toString() else "" } ?: "") }
     // 9. প্রস্তাবিত বিক্রয় মূল্য (Target Sale Price)
     var targetSalePriceStr by remember { mutableStateOf(editingProduct?.targetSalePrice?.let { if (it > 0) it.toLong().toString() else "" } ?: "") }
+    var purchasePaymentStatus by remember { mutableStateOf(editingProduct?.purchasePaymentStatus ?: "Paid") }
+    var purchasePaidAmountStr by remember { mutableStateOf(editingProduct?.purchasePaidAmount?.let { it.toLong().toString() } ?: "") }
     // 10. আইএমইআই / বারকোড (IMEI / Barcode) for single item
     var imei by remember { mutableStateOf(editingProduct?.imei ?: "") }
     // Batch IMEIs list (defaults to 5 slots for typical 5-10 piece supplier purchases)
@@ -943,6 +949,35 @@ fun AddEditProductScreen(
                 }
             }
 
+            // Supplier bill payment status for this stock purchase
+            if (editingProduct == null || true) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(if (isEnglish) "Supplier Bill Payment" else "সাপ্লায়ার বিলের পেমেন্ট", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("Paid", "Unpaid", "Cash Due").forEach { status ->
+                                FilterChip(selected = purchasePaymentStatus == status, onClick = {
+                                    purchasePaymentStatus = status
+                                    if (status == "Paid") purchasePaidAmountStr = purchasePriceStr
+                                    if (status == "Unpaid") purchasePaidAmountStr = "0"
+                                }, label = { Text(if (isEnglish) status else when(status) { "Paid" -> "পরিশোধিত"; "Unpaid" -> "বাকি"; else -> "আংশিক / Cash Due" }) })
+                            }
+                        }
+                        if (purchasePaymentStatus == "Cash Due") {
+                            OutlinedTextField(
+                                value = purchasePaidAmountStr,
+                                onValueChange = { purchasePaidAmountStr = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                                label = { Text(if (isEnglish) "Amount Paid Now (৳ per item)" else "এখন পরিশোধ (প্রতি পিসে ৳)") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                modifier = Modifier.fillMaxWidth(), singleLine = true
+                            )
+                        }
+                        val paidNow = when (purchasePaymentStatus) { "Paid" -> costSafe(purchasePriceStr); "Unpaid" -> 0.0; else -> purchasePaidAmountStr.toDoubleOrNull() ?: 0.0 }
+                        Text(if (isEnglish) "Supplier due per item: ৳ ${((purchasePriceStr.toDoubleOrNull() ?: 0.0) - paidNow).coerceAtLeast(0.0)}" else "প্রতি পিস সাপ্লায়ারের বাকি: ৳ ${((purchasePriceStr.toDoubleOrNull() ?: 0.0) - paidNow).coerceAtLeast(0.0)}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    }
+                }
+            }
+
             // 10. আইএমইআই / বারকোড সেকশন: SINGLE MODE vs BATCH MODE
             if (!isBatchMode) {
                 // SINGLE PRODUCT IMEI
@@ -1314,7 +1349,9 @@ fun AddEditProductScreen(
                                 target,
                                 finalImei,
                                 notes,
-                                productType
+                                productType,
+                                purchasePaymentStatus,
+                                when (purchasePaymentStatus) { "Paid" -> cost; "Unpaid" -> 0.0; else -> (purchasePaidAmountStr.toDoubleOrNull() ?: 0.0).coerceIn(0.0, cost) }
                             )
                         } else {
                             // Batch multiple items save: fill blank IMEIs with auto-generated serials
@@ -1340,7 +1377,9 @@ fun AddEditProductScreen(
                                 target,
                                 validImeis,
                                 notes,
-                                productType
+                                productType,
+                                purchasePaymentStatus,
+                                when (purchasePaymentStatus) { "Paid" -> cost; "Unpaid" -> 0.0; else -> (purchasePaidAmountStr.toDoubleOrNull() ?: 0.0).coerceIn(0.0, cost) }
                             )
                         }
                     },
