@@ -143,6 +143,7 @@ class MainActivity : ComponentActivity() {
     val cloudAccountEmail by viewModel.cloudAccountEmail.collectAsStateWithLifecycle()
     val isCloudAuthBusy by viewModel.isCloudAuthBusy.collectAsStateWithLifecycle()
     val cloudAuthMessage by viewModel.cloudAuthMessage.collectAsStateWithLifecycle()
+    val telegramBackupMessage by viewModel.telegramBackupMessage.collectAsStateWithLifecycle()
 
                             if (showLoginGitHubDialog) {
                                 GitHubSyncDialog(
@@ -771,7 +772,16 @@ fun MainAppContent(viewModel: InventoryViewModel) {
                         onJoinShopWithPairingCode = { code -> viewModel.joinShopWithPairingCode(code) },
                         onCloudSignIn = { email, password -> viewModel.signInToFirebaseCloud(email, password) },
                         onCloudSignOut = { viewModel.signOutFromFirebaseCloud() },
-                        onCreateNewCloudShop = { viewModel.createNewCloudShop() }
+                        onCreateNewCloudShop = { viewModel.createNewCloudShop() },
+                        telegramBackupMessage = telegramBackupMessage,
+                        onSaveTelegramBackup = { token, chatId, password ->
+                            viewModel.saveTelegramBackupSettings(token, chatId, password)
+                        },
+                        onDetectTelegramChatId = { token, onDetected ->
+                            viewModel.detectTelegramChatId(token, onDetected)
+                        },
+                        onTestTelegramBot = { token -> viewModel.testTelegramBot(token) },
+                        onSendTelegramBackupNow = { viewModel.sendTelegramBackupNow() }
                     )
                 }
             }
