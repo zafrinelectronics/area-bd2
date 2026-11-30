@@ -85,7 +85,8 @@ class SettingsManager(context: Context) {
             boxConditionPresets = boxes,
             supplierPresets = suppliers,
             paymentMethodPresets = payments,
-            bankAccounts = loadList("bank_accounts", emptyList())
+            bankAccounts = loadList("bank_accounts", emptyList()),
+            customExpenseCategories = loadList("custom_expense_categories", emptyList())
         )
     }
 
@@ -134,6 +135,7 @@ class SettingsManager(context: Context) {
         saveList("presets_suppliers", newSettings.supplierPresets)
         saveList("presets_payments", newSettings.paymentMethodPresets)
         saveList("bank_accounts", newSettings.bankAccounts)
+        saveList("custom_expense_categories", newSettings.customExpenseCategories)
 
         _settings.value = newSettings
     }
