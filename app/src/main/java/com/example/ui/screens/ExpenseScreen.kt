@@ -81,22 +81,67 @@ fun ExpenseScreen(
     selectedPeriod: String,
     onPeriodSelect: (String) -> Unit,
     onAddTransaction: (type: String, category: String, amount: Double, note: String, paymentMethod: String) -> Unit,
-    onDeleteExpense: (Expense) -> Unit
+    onDeleteExpense: (Expense) -> Unit,
+    customExpenseCategories: List<String> = emptyList(),
+    onSaveExpenseCategories: (List<String>) -> Unit = {}
 ) {
     val strings = LocalAppStrings.current
     var showAddDialog by remember { mutableStateOf(false) }
     var defaultDialogType by remember { mutableStateOf(TransactionType.EXPENSE.name) }
     var itemToDelete by remember { mutableStateOf<Expense?>(null) }
+    var showCategoryManager by remember { mutableStateOf(false) }
+    var categoryText by remember { mutableStateOf("") }
+    var editingCategory by remember { mutableStateOf<String?>(null) }
 
     // Dialog for adding expense or income
     if (showAddDialog) {
         AddExpenseDialog(
             initialType = defaultDialogType,
+            customExpenseCategories = customExpenseCategories,
             onDismiss = { showAddDialog = false },
             onConfirm = { type, category, amount, note, paymentMethod ->
                 onAddTransaction(type, category, amount, note, paymentMethod)
                 showAddDialog = false
             }
+        )
+    }
+
+    if (showCategoryManager) {
+        AlertDialog(
+            onDismissRequest = { showCategoryManager = false; editingCategory = null; categoryText = "" },
+            title = { Text("Expense Categories", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = categoryText,
+                        onValueChange = { categoryText = it },
+                        label = { Text(if (editingCategory == null) "নতুন খরচের খাত" else "খাতের নাম সম্পাদনা") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = {
+                            val value = categoryText.trim()
+                            if (value.isNotBlank()) {
+                                val updated = if (editingCategory == null) customExpenseCategories + value
+                                    else customExpenseCategories.map { if (it == editingCategory) value else it }.distinct()
+                                onSaveExpenseCategories(updated)
+                                categoryText = ""; editingCategory = null
+                            }
+                        }, enabled = categoryText.isNotBlank()) { Text(if (editingCategory == null) "Add Category" else "Update") }
+                        if (editingCategory != null) TextButton(onClick = { editingCategory = null; categoryText = "" }) { Text("Cancel Edit") }
+                    }
+                    if (customExpenseCategories.isEmpty()) Text("এখনো কোনো কাস্টম খরচের খাত যোগ করা হয়নি।")
+                    customExpenseCategories.forEach { category ->
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(category, modifier = Modifier.weight(1f))
+                            TextButton(onClick = { editingCategory = category; categoryText = category }) { Text("Edit") }
+                            TextButton(onClick = { onSaveExpenseCategories(customExpenseCategories - category) }) { Text("Delete") }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showCategoryManager = false; editingCategory = null; categoryText = "" }) { Text("Done") } }
         )
     }
 
@@ -167,6 +212,12 @@ fun ExpenseScreen(
                         )
                     }
                 }
+            }
+        }
+
+        item {
+            androidx.compose.material3.TextButton(onClick = { showCategoryManager = true }) {
+                Text("＋ খরচের ক্যাটাগরি যোগ / সম্পাদনা")
             }
         }
 
@@ -586,6 +637,7 @@ fun ExpenseItemCard(
 @Composable
 fun AddExpenseDialog(
     initialType: String,
+    customExpenseCategories: List<String> = emptyList(),
     onDismiss: () -> Unit,
     onConfirm: (type: String, category: String, amount: Double, note: String, paymentMethod: String) -> Unit
 ) {
@@ -593,7 +645,7 @@ fun AddExpenseDialog(
     var selectedType by remember { mutableStateOf(initialType) }
     val isExpense = selectedType == TransactionType.EXPENSE.name
 
-    val categoryList = if (isExpense) ExpenseCategories.commonExpenseCategories else ExpenseCategories.commonIncomeCategories
+    val categoryList = if (isExpense) (ExpenseCategories.commonExpenseCategories + customExpenseCategories).distinct() else ExpenseCategories.commonIncomeCategories
     var selectedCategory by remember { mutableStateOf(categoryList.first()) }
     var customCategory by remember { mutableStateOf("") }
     var amountText by remember { mutableStateOf("") }
