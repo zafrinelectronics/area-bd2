@@ -16,7 +16,7 @@ class TelegramBackupWorker(
         val json = runCatching { snapshot.readText(Charsets.UTF_8) }.getOrElse { return Result.retry() }
         val result = TelegramBackupManager.sendEncryptedBackup(applicationContext, json)
         return if (result.isSuccess) {
-            TelegramBackupScheduler.scheduleNextMidnight(applicationContext)
+            TelegramBackupScheduler.scheduleFollowingMidnight(applicationContext)
             Result.success()
         } else {
             Result.retry()
