@@ -437,11 +437,7 @@ fun SaleCheckoutDialog(
                             validationError = "প্রাপ্ত টাকার যোগফল বিক্রয় মূল্যের বেশি হতে পারবে না।"
                             return@Button
                         }
-                        if (paidAmount <= 0.0) {
-                            validationError = "অন্তত একটি পেমেন্ট মাধ্যমের টাকার পরিমাণ লিখুন।"
-                            return@Button
-                        }
-                        if ("Bank Transfer" in selectedPaymentMethods && selectedBankAccount.isBlank()) {
+                        if ((paymentAmounts["Bank Transfer"]?.toDoubleOrNull() ?: 0.0) > 0.0 && selectedBankAccount.isBlank()) {
                             validationError = "ব্যাংক ট্রান্সফারের জন্য একটি সংরক্ষিত ব্যাংক অ্যাকাউন্ট নির্বাচন করুন।"
                             return@Button
                         }
