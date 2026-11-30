@@ -1868,7 +1868,8 @@ private fun TelegramBackupSettingsCard(
                 onValueChange = { botToken = it },
                 label = { Text("Telegram Bot Token") },
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation()
             )
             OutlinedTextField(
                 value = chatId,
