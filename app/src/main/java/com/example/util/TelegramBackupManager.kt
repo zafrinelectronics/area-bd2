@@ -66,6 +66,13 @@ object TelegramBackupManager {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
     }
 
+    fun isConfigured(context: Context): Boolean {
+        val credentials = loadCredentials(context)
+        return credentials.botToken.isNotBlank() &&
+            credentials.chatId.isNotBlank() &&
+            credentials.backupPassword.length >= 8
+    }
+
     suspend fun testBot(token: String): Result<String> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         runCatching {
             val request = Request.Builder()
