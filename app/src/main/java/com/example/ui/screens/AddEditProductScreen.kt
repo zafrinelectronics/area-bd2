@@ -950,7 +950,7 @@ fun AddEditProductScreen(
             }
 
             // Supplier bill payment status for this stock purchase
-            if (editingProduct == null || true) {
+            if (true) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(if (isEnglish) "Supplier Bill Payment" else "সাপ্লায়ার বিলের পেমেন্ট", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
@@ -972,7 +972,7 @@ fun AddEditProductScreen(
                                 modifier = Modifier.fillMaxWidth(), singleLine = true
                             )
                         }
-                        val paidNow = when (purchasePaymentStatus) { "Paid" -> costSafe(purchasePriceStr); "Unpaid" -> 0.0; else -> purchasePaidAmountStr.toDoubleOrNull() ?: 0.0 }
+                        val paidNow = when (purchasePaymentStatus) { "Paid" -> (purchasePriceStr.toDoubleOrNull() ?: 0.0); "Unpaid" -> 0.0; else -> purchasePaidAmountStr.toDoubleOrNull() ?: 0.0 }
                         Text(if (isEnglish) "Supplier due per item: ৳ ${((purchasePriceStr.toDoubleOrNull() ?: 0.0) - paidNow).coerceAtLeast(0.0)}" else "প্রতি পিস সাপ্লায়ারের বাকি: ৳ ${((purchasePriceStr.toDoubleOrNull() ?: 0.0) - paidNow).coerceAtLeast(0.0)}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                     }
                 }
