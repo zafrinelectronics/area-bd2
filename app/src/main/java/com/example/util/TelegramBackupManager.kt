@@ -10,7 +10,6 @@ import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.asRequestBody
-import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.io.File
 import java.security.KeyStore
@@ -77,8 +76,7 @@ object TelegramBackupManager {
                 val body = response.body?.string().orEmpty()
                 val json = JSONObject(body)
                 if (!response.isSuccessful || !json.optBoolean("ok")) {
-                    throw IllegalStateException(json.optJSONObject("description")?.toString()
-                        ?: json.optString("description", "Telegram bot validation failed (HTTP ${response.code})."))
+                    throw IllegalStateException(json.optString("description", "Telegram bot validation failed (HTTP ${response.code})."))
                 }
                 json.optJSONObject("result")?.optString("username").orEmpty().ifBlank { "Telegram bot connected." }
             }
@@ -157,7 +155,7 @@ object TelegramBackupManager {
                 } finally {
                     file.delete()
                 }
-            }.onFailure { Log.e(TAG, "Telegram backup upload failed", it) }
+            }.onFailure { Log.e(TAG, "Telegram backup upload failed: request was not completed.") }
         }
 
     fun decryptBackup(context: Context, encrypted: ByteArray): Result<String> = runCatching {
