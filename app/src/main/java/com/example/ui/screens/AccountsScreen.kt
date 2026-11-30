@@ -89,7 +89,7 @@ fun AccountsScreen(
                 Card(shape = RoundedCornerShape(12.dp)) {
                     Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(account, fontWeight = FontWeight.Medium)
-                        Text("৳ ${" + "String.format("%.2f", accountBalances[account] ?: 0.0)" + "}", fontWeight = FontWeight.Bold, color = AppleBlue)
+                        Text("৳ ${String.format("%.2f", accountBalances[account] ?: 0.0)}", fontWeight = FontWeight.Bold, color = AppleBlue)
                     }
                 }
             }
