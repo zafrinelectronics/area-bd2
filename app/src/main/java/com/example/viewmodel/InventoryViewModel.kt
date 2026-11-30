@@ -766,6 +766,16 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
                     purchasePaidAmount = purchasePaidAmount.coerceIn(0.0, purchasePrice)
                 )
                 repository.addProduct(newProduct)
+                if (purchasePaidAmount > 0.0) {
+                    repository.addExpense(Expense(
+                        type = TransactionType.EXPENSE.name,
+                        category = "Stock Purchase",
+                        amount = purchasePaidAmount.coerceAtMost(purchasePrice),
+                        note = "Supplier: ${supplier.trim()} | ${model.trim()} / ${cleanImei}",
+                        paymentMethod = "Cash",
+                        referenceId = "STOCK_PURCHASE_${System.currentTimeMillis()}"
+                    ))
+                }
                 NotificationHelper.notifyStockAdded(getApplication(), newProduct.model, newProduct.imei)
                 triggerAutoCloudBackup()
                 val isEn = shopSettings.value.appLanguage.equals("EN", ignoreCase = true)
@@ -828,6 +838,17 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
                 )
             }
             repository.addProducts(products)
+            val totalPaidNow = purchasePaidAmount.coerceAtMost(purchasePrice) * products.size
+            if (totalPaidNow > 0.0) {
+                repository.addExpense(Expense(
+                    type = TransactionType.EXPENSE.name,
+                    category = "Stock Purchase",
+                    amount = totalPaidNow,
+                    note = "Supplier: ${supplier.trim()} | ${model.trim()} batch purchase (${products.size} pcs)",
+                    paymentMethod = "Cash",
+                    referenceId = "STOCK_PURCHASE_${System.currentTimeMillis()}"
+                ))
+            }
             triggerAutoCloudBackup()
             val isEn = shopSettings.value.appLanguage.equals("EN", ignoreCase = true)
             _snackbarMessage.value = if (isEn) {
