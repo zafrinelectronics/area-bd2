@@ -134,6 +134,11 @@ fun SuppliersScreen(
         }
     }
     paymentSupplier?.let { supplier ->
+        val supplierItems = suppliers.firstOrNull { it.first == supplier }?.second.orEmpty()
+        val supplierBill = supplierItems.sumOf { it.purchasePrice }
+        val supplierPaidAtStock = supplierItems.sumOf { it.purchasePaidAmount.coerceAtMost(it.purchasePrice) }
+        val supplierPaidLater = expenses.filter { it.type == "EXPENSE" && it.category == "Supplier Payment" && it.note.startsWith("Supplier: $supplier |") }.sumOf { it.amount }
+        val supplierDueNow = (supplierBill - supplierPaidAtStock - supplierPaidLater).coerceAtLeast(0.0)
         AlertDialog(
             onDismissRequest = { paymentSupplier = null },
             title = { Text("$supplier — বিল পরিশোধ") },
@@ -155,7 +160,7 @@ fun SuppliersScreen(
                         onAddPayment(supplier, amount, paymentMethod, noteText)
                         paymentSupplier = null
                     }
-                }, enabled = (amountText.toDoubleOrNull() ?: 0.0) > 0) { Text("সংরক্ষণ") }
+                }, enabled = (amountText.toDoubleOrNull() ?: 0.0) > 0 && (amountText.toDoubleOrNull() ?: 0.0) <= supplierDueNow) { Text("সংরক্ষণ") }
             },
             dismissButton = { TextButton(onClick = { paymentSupplier = null }) { Text("বাতিল") } }
         )
