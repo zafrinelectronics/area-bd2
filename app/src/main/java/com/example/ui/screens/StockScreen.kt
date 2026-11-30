@@ -47,6 +47,10 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,6 +66,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.Product
 import com.example.data.model.ProductStatus
+import com.example.data.model.Sale
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 import com.example.ui.theme.AppleBlue
 import com.example.viewmodel.InventoryViewModel
 
@@ -89,11 +98,38 @@ fun StockScreen(
     selectedStatusFilter: String = "IN_STOCK",
     onStatusFilterChange: (String) -> Unit = {},
     selectedStockGroup: String = "Model",
-    selectedStockGroupValue: String? = null
+    selectedStockGroupValue: String? = null,
+    allProductsForHistory: List<Product> = products,
+    sales: List<Sale> = emptyList()
 ) {
     val strings = com.example.ui.LocalAppStrings.current
     val isEnglish = strings.tabDashboard == "Dashboard"
     val lang = if (isEnglish) "EN" else "BN"
+    var showStockDatePicker by remember { mutableStateOf(false) }
+    var selectedStockDate by remember { mutableStateOf<Long?>(null) }
+    val stockDatePickerState = rememberDatePickerState(initialSelectedDateMillis = selectedStockDate)
+    val stockDateSummary = remember(selectedStockDate, allProductsForHistory, sales) {
+        selectedStockDate?.let { selected ->
+            val endCalendar = Calendar.getInstance().apply {
+                timeInMillis = selected
+                set(Calendar.HOUR_OF_DAY, 23); set(Calendar.MINUTE, 59); set(Calendar.SECOND, 59); set(Calendar.MILLISECOND, 999)
+            }
+            val end = endCalendar.timeInMillis
+            val existed = allProductsForHistory.filter { it.createdAt <= end }
+            val soldIds = sales.filter { it.soldAt <= end }.map { it.productId }.toSet()
+            val returnedIds = existed.filter { it.returnedAt != null && it.returnedAt!! <= end }.map { it.id }.toSet()
+            val countAtDate = existed.count { it.id !in soldIds && it.id !in returnedIds }
+            val laterAdded = allProductsForHistory.count { it.createdAt > end }
+            Triple(countAtDate, laterAdded, SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date(selected)))
+        }
+    }
+    if (showStockDatePicker) {
+        DatePickerDialog(
+            onDismissRequest = { showStockDatePicker = false },
+            confirmButton = { TextButton(onClick = { selectedStockDate = stockDatePickerState.selectedDateMillis; showStockDatePicker = false }) { Text("ঠিক আছে") } },
+            dismissButton = { TextButton(onClick = { showStockDatePicker = false }) { Text("বাতিল") } }
+        ) { DatePicker(state = stockDatePickerState) }
+    }
 
     val brands = listOf("ALL", "Apple", "Samsung", "Google", "Xiaomi", "OnePlus")
     val groupBy = selectedStockGroup
@@ -267,7 +303,30 @@ fun StockScreen(
                     }
 
                 }
-            }
+                           // Historical stock snapshot by selected date
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("তারিখ অনুযায়ী স্টক হিসাব", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Button(onClick = { showStockDatePicker = true }, modifier = Modifier.weight(1f)) {
+                                    Text(selectedStockDate?.let { SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date(it)) } ?: "তারিখ নির্বাচন করুন")
+                                }
+                                if (selectedStockDate != null) TextButton(onClick = { selectedStockDate = null }) { Text("রিসেট") }
+                            }
+                            stockDateSummary?.let { (count, added, dateLabel) ->
+                                Text("$dateLabel তারিখে স্টকে ছিল: $count টি", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                                Text("এর পর নতুন যোগ হয়েছে: $added টি", fontSize = 12.sp, color = AppleBlue)
+                            } ?: Text("একটি তারিখ নির্বাচন করলে ওই দিনের স্টক ও পরবর্তী সংযোজন দেখা যাবে।", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+
+                 }
 
             // In-stock active badge
             item {
