@@ -122,7 +122,8 @@ fun SettingsScreen(
     onSaveTelegramBackup: (String, String, String) -> Unit = { _, _, _ -> },
     onDetectTelegramChatId: (String, (String) -> Unit) -> Unit = { _, _ -> },
     onTestTelegramBot: (String) -> Unit = {},
-    onSendTelegramBackupNow: () -> Unit = {}
+    onSendTelegramBackupNow: () -> Unit = {},
+    onRestoreTelegramBackup: () -> Unit = {}
 ) {
     val strings = LocalAppStrings.current
     val isEnglish = strings.tabDashboard == "Dashboard"
@@ -670,7 +671,8 @@ fun SettingsScreen(
                     onSave = onSaveTelegramBackup,
                     onDetectChatId = onDetectTelegramChatId,
                     onTestBot = onTestTelegramBot,
-                    onBackupNow = onSendTelegramBackupNow
+                    onBackupNow = onSendTelegramBackupNow,
+                    onRestoreBackup = onRestoreTelegramBackup
                 )
             }
         }
@@ -1839,7 +1841,8 @@ private fun TelegramBackupSettingsCard(
     onSave: (String, String, String) -> Unit,
     onDetectChatId: (String, (String) -> Unit) -> Unit,
     onTestBot: (String) -> Unit,
-    onBackupNow: () -> Unit
+    onBackupNow: () -> Unit,
+    onRestoreBackup: () -> Unit
 ) {
     var botToken by remember { mutableStateOf("") }
     var chatId by remember { mutableStateOf("") }
@@ -1901,6 +1904,15 @@ private fun TelegramBackupSettingsCard(
                 onClick = onBackupNow,
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Send Backup Now") }
+            OutlinedButton(
+                onClick = onRestoreBackup,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Restore from Downloaded Telegram Backup") }
+            Text(
+                "To restore on a new phone, download the .aabackup file from your Telegram chat first, then select it here. Use the same backup password.",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             if (!message.isNullOrBlank()) {
                 Text(message, fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
             }
