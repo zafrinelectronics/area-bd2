@@ -455,6 +455,7 @@ object GitHubBackupManager {
             put("boxConditionPresets", JSONArray(settings.boxConditionPresets))
             put("supplierPresets", JSONArray(settings.supplierPresets))
             put("bankAccounts", JSONArray(settings.bankAccounts))
+            put("customExpenseCategories", JSONArray(settings.customExpenseCategories))
         }
         root.put("settings", settingsObj)
 
@@ -477,6 +478,8 @@ object GitHubBackupManager {
                 put("notes", p.notes)
                 put("createdAt", p.createdAt)
                 put("productType", p.productType)
+                put("purchasePaymentStatus", p.purchasePaymentStatus)
+                put("purchasePaidAmount", p.purchasePaidAmount)
                 put("returnReason", p.returnReason)
                 put("returnedAt", p.returnedAt ?: JSONObject.NULL)
                 put("returnRefundAmount", p.returnRefundAmount)
@@ -611,7 +614,8 @@ object GitHubBackupManager {
                     batteryPresets = parseStringList(obj.optJSONArray("batteryPresets")),
                     boxConditionPresets = parseStringList(obj.optJSONArray("boxConditionPresets")),
                     supplierPresets = parseStringList(obj.optJSONArray("supplierPresets")),
-                    bankAccounts = parseStringList(obj.optJSONArray("bankAccounts"))
+                    bankAccounts = parseStringList(obj.optJSONArray("bankAccounts")),
+                    customExpenseCategories = parseStringList(obj.optJSONArray("customExpenseCategories"))
                 )
             }
 
@@ -641,7 +645,9 @@ object GitHubBackupManager {
                             returnRefundAmount = p.optDouble("returnRefundAmount", 0.0),
                             returnNotes = p.optString("returnNotes", ""),
                             createdAt = p.optLong("createdAt", System.currentTimeMillis()),
-                            productType = p.optString("productType", "New")
+                            productType = p.optString("productType", "New"),
+                            purchasePaymentStatus = p.optString("purchasePaymentStatus", "Paid"),
+                            purchasePaidAmount = p.optDouble("purchasePaidAmount", p.optDouble("purchasePrice", 0.0))
                         )
                     )
                 }
