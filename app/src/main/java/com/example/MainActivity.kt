@@ -270,6 +270,7 @@ fun MainAppContent(viewModel: InventoryViewModel) {
     val cloudAccountEmail by viewModel.cloudAccountEmail.collectAsStateWithLifecycle()
     val isCloudAuthBusy by viewModel.isCloudAuthBusy.collectAsStateWithLifecycle()
     val cloudAuthMessage by viewModel.cloudAuthMessage.collectAsStateWithLifecycle()
+    val telegramBackupMessage by viewModel.telegramBackupMessage.collectAsStateWithLifecycle()
     val shopPairingCode by viewModel.shopPairingCode.collectAsStateWithLifecycle()
 
     val isBatchMode by viewModel.isBatchMode.collectAsStateWithLifecycle()
