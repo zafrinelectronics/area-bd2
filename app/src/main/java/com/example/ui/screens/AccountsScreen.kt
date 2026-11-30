@@ -51,7 +51,7 @@ fun AccountsScreen(
     val trackedAccounts = listOf("Cash", "bKash", "Nagad", "Other") + settings.bankAccounts
     val accountBalances = trackedAccounts.associateWith { account ->
         expenses.filter { it.paymentMethod.contains(account, ignoreCase = true) }.sumOf {
-            if (it.type == TransactionType.INCOME.name) it.amount else -it.amount
+            if (it.type == TransactionType.INCOME.name || it.type == TransactionType.LOAN_RECEIVED.name) it.amount else -it.amount
         }
     }
 
