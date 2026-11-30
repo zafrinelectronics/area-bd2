@@ -733,6 +733,7 @@ fun MainAppContent(viewModel: InventoryViewModel) {
                     )
                     AppTab.ACCOUNTS -> AccountsScreen(
                         settings = shopSettings,
+                        expenses = allExpenses,
                         onSave = { viewModel.updateShopSettings(it) }
                     )
                     AppTab.MORE -> MoreScreen(
