@@ -1040,7 +1040,7 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
             )
             repository.addExpense(item)
             triggerAutoCloudBackup()
-            val label = if (type == TransactionType.EXPENSE.name) "খরচ" else "আয়"
+            val label = when (type) { TransactionType.EXPENSE.name -> "খরচ"; TransactionType.INCOME.name -> "আয়"; TransactionType.LOAN_RECEIVED.name -> "ধার গ্রহণ"; else -> "ধার ফেরত" }
             _snackbarMessage.value = "৳ ${formatBdt(amount)} $label সফলভাবে যুক্ত হয়েছে!"
         }
     }
