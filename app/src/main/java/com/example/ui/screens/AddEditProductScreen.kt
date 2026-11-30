@@ -950,7 +950,7 @@ fun AddEditProductScreen(
             }
 
             // Supplier bill payment status for this stock purchase
-            if (true) {
+            if (editingProduct == null) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(if (isEnglish) "Supplier Bill Payment" else "সাপ্লায়ার বিলের পেমেন্ট", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
