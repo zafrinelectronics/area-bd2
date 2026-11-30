@@ -18,6 +18,14 @@ object TelegramBackupScheduler {
     }
 
     fun scheduleNextMidnight(context: Context) {
+        enqueueNextMidnight(context, ExistingWorkPolicy.REPLACE)
+    }
+
+    fun scheduleFollowingMidnight(context: Context) {
+        enqueueNextMidnight(context, ExistingWorkPolicy.APPEND_OR_REPLACE)
+    }
+
+    private fun enqueueNextMidnight(context: Context, policy: ExistingWorkPolicy) {
         val now = Calendar.getInstance()
         val next = (now.clone() as Calendar).apply {
             add(Calendar.DAY_OF_YEAR, 1)
@@ -33,7 +41,7 @@ object TelegramBackupScheduler {
                 Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
             )
             .build()
-        WorkManager.getInstance(context).enqueueUniqueWork(DAILY_WORK, ExistingWorkPolicy.REPLACE, request)
+        WorkManager.getInstance(context).enqueueUniqueWork(DAILY_WORK, policy, request)
     }
 
     fun enqueueAfterSuccessfulSync(context: Context) {
