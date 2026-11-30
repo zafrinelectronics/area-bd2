@@ -340,7 +340,7 @@ fun MainAppContent(viewModel: InventoryViewModel) {
                 product = product,
                 shopSettings = shopSettings,
                 onDismiss = { viewModel.closeSaleCheckout() },
-                onConfirmSale = { name, phone, address, salePrice, paidAmount, paymentMethod, warranty, remarks ->
+                onConfirmSale = { name, phone, address, salePrice, paidAmount, paymentMethod, warranty, remarks, paymentBreakdown ->
                     viewModel.completeSale(
                         customerName = name,
                         customerPhone = phone,
@@ -349,7 +349,8 @@ fun MainAppContent(viewModel: InventoryViewModel) {
                         paidAmount = paidAmount,
                         paymentMethod = paymentMethod,
                         warrantyInfo = warranty,
-                        remarks = remarks
+                        remarks = remarks,
+                        paymentBreakdown = paymentBreakdown
                     )
                 }
             )
