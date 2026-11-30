@@ -300,7 +300,7 @@ fun ExpenseScreen(
             }
         }
 
-        // 3. Action Buttons: Add Expense and Add Income
+        // 3. Action Buttons: Add Expense, Income and Loans
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -339,6 +339,13 @@ fun ExpenseScreen(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(strings.btnAddIncome, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
+            }
+        }
+
+        item {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { defaultDialogType = TransactionType.LOAN_RECEIVED.name; showAddDialog = true }, modifier = Modifier.weight(1f)) { Text("＋ ধার গ্রহণ") }
+                OutlinedButton(onClick = { defaultDialogType = TransactionType.LOAN_REPAYMENT.name; showAddDialog = true }, modifier = Modifier.weight(1f)) { Text("－ ধার ফেরত") }
             }
         }
 
@@ -519,7 +526,7 @@ fun ExpenseItemCard(
     expense: Expense,
     onDelete: () -> Unit
 ) {
-    val isExpense = expense.type == TransactionType.EXPENSE.name
+    val isExpense = expense.type == TransactionType.EXPENSE.name || expense.type == TransactionType.LOAN_REPAYMENT.name
     val itemColor = if (isExpense) Color(0xFFEF4444) else Color(0xFF10B981)
     val sdf = remember { SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale("bn", "BD")) }
     val formattedDate = remember(expense.dateMillis) { sdf.format(Date(expense.dateMillis)) }
@@ -643,9 +650,14 @@ fun AddExpenseDialog(
 ) {
     val strings = LocalAppStrings.current
     var selectedType by remember { mutableStateOf(initialType) }
-    val isExpense = selectedType == TransactionType.EXPENSE.name
-
-    val categoryList = if (isExpense) (ExpenseCategories.commonExpenseCategories + customExpenseCategories).distinct() else ExpenseCategories.commonIncomeCategories
+    val isExpense = selectedType == TransactionType.EXPENSE.name || selectedType == TransactionType.LOAN_REPAYMENT.name
+    val isLoan = selectedType == TransactionType.LOAN_RECEIVED.name || selectedType == TransactionType.LOAN_REPAYMENT.name
+    val categoryList = when (selectedType) {
+        TransactionType.EXPENSE.name -> (ExpenseCategories.commonExpenseCategories + customExpenseCategories).distinct()
+        TransactionType.INCOME.name -> ExpenseCategories.commonIncomeCategories
+        TransactionType.LOAN_RECEIVED.name -> listOf("Loan Received")
+        else -> listOf("Loan Repayment")
+    }
     var selectedCategory by remember { mutableStateOf(categoryList.first()) }
     var customCategory by remember { mutableStateOf("") }
     var amountText by remember { mutableStateOf("") }
@@ -659,7 +671,7 @@ fun AddExpenseDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = if (isExpense) "দোকানের নতুন খরচ যোগ" else "অন্যান্য আয় যোগ",
+                text = when (selectedType) { TransactionType.EXPENSE.name -> "দোকানের নতুন খরচ যোগ"; TransactionType.INCOME.name -> "অন্যান্য আয় যোগ"; TransactionType.LOAN_RECEIVED.name -> "ধার / ঋণ গ্রহণ"; else -> "ধার / ঋণ ফেরত" },
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleLarge
             )
@@ -671,41 +683,35 @@ fun AddExpenseDialog(
                     .padding(vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Type Switcher
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                // Transaction type selector
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    FilterChip(
-                        selected = isExpense,
-                        onClick = {
-                            selectedType = TransactionType.EXPENSE.name
-                            selectedCategory = ExpenseCategories.commonExpenseCategories.first()
-                        },
-                        label = { Text("খরচ (Expense)", fontWeight = FontWeight.Bold) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = Color(0xFFEF4444),
-                            selectedLabelColor = Color.White
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("chip_select_expense")
-                    )
-                    FilterChip(
-                        selected = !isExpense,
-                        onClick = {
-                            selectedType = TransactionType.INCOME.name
-                            selectedCategory = ExpenseCategories.commonIncomeCategories.first()
-                        },
-                        label = { Text("আয় (Income)", fontWeight = FontWeight.Bold) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = Color(0xFF10B981),
-                            selectedLabelColor = Color.White
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("chip_select_income")
-                    )
+                    listOf(
+                        TransactionType.EXPENSE.name to "খরচ",
+                        TransactionType.INCOME.name to "আয়",
+                        TransactionType.LOAN_RECEIVED.name to "ধার গ্রহণ",
+                        TransactionType.LOAN_REPAYMENT.name to "ধার ফেরত"
+                    ).forEach { (type, label) ->
+                        FilterChip(
+                            selected = selectedType == type,
+                            onClick = {
+                                selectedType = type
+                                selectedCategory = when (type) {
+                                    TransactionType.EXPENSE.name -> (ExpenseCategories.commonExpenseCategories + customExpenseCategories).first()
+                                    TransactionType.INCOME.name -> ExpenseCategories.commonIncomeCategories.first()
+                                    TransactionType.LOAN_RECEIVED.name -> "Loan Received"
+                                    else -> "Loan Repayment"
+                                }
+                            },
+                            label = { Text(label, fontWeight = FontWeight.Bold) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = if (type == TransactionType.EXPENSE.name || type == TransactionType.LOAN_REPAYMENT.name) Color(0xFFEF4444) else Color(0xFF10B981),
+                                selectedLabelColor = Color.White
+                            )
+                        )
+                    }
                 }
 
                 // Amount Field
