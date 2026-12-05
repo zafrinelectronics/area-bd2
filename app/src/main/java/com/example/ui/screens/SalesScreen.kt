@@ -80,20 +80,31 @@ fun SalesScreen(
     var searchQuery by remember { mutableStateOf("") }
     var showOnlyDue by remember { mutableStateOf(false) }
 
-    val filteredSales = sales.filter { sale ->
+    val invoiceSales = sales.groupBy { it.invoiceNumber }.values.map { rows ->
+        val first = rows.minByOrNull { it.id }!!
+        first.copy(
+            productDetails = if (rows.size == 1) first.productDetails else "${rows.size} products",
+            imei = rows.joinToString(", ") { it.imei },
+            costPrice = rows.sumOf { it.costPrice },
+            salePrice = rows.sumOf { it.salePrice },
+            paidAmount = rows.sumOf { it.paidAmount },
+            dueAmount = rows.sumOf { it.dueAmount },
+            paymentMethod = rows.map { it.paymentMethod }.filter { it.isNotBlank() }.distinct().joinToString(" + ")
+        )
+    }.sortedByDescending { it.soldAt }
+
+    val filteredSales = invoiceSales.filter { invoice ->
+        val rows = sales.filter { it.invoiceNumber == invoice.invoiceNumber }
         val matchesQuery = searchQuery.isBlank() ||
-                sale.customerName.contains(searchQuery, ignoreCase = true) ||
-                sale.customerPhone.contains(searchQuery, ignoreCase = true) ||
-                sale.invoiceNumber.contains(searchQuery, ignoreCase = true) ||
-                sale.productDetails.contains(searchQuery, ignoreCase = true) ||
-                sale.imei.contains(searchQuery, ignoreCase = true)
-
-        val matchesDue = !showOnlyDue || sale.dueAmount > 0
-
+            invoice.customerName.contains(searchQuery, ignoreCase = true) ||
+            invoice.customerPhone.contains(searchQuery, ignoreCase = true) ||
+            invoice.invoiceNumber.contains(searchQuery, ignoreCase = true) ||
+            rows.any { it.productDetails.contains(searchQuery, ignoreCase = true) || it.imei.contains(searchQuery, ignoreCase = true) }
+        val matchesDue = !showOnlyDue || invoice.dueAmount > 0
         matchesQuery && matchesDue
     }
 
-    val totalSalesCount = sales.size
+    val totalSalesCount = invoiceSales.size
     val totalRevenue = sales.sumOf { it.salePrice }
     val totalDue = sales.sumOf { it.dueAmount }
 
@@ -143,7 +154,7 @@ fun SalesScreen(
                     FilterChip(
                         selected = !showOnlyDue,
                         onClick = { showOnlyDue = false },
-                        label = { Text("${if (isEnglish) "All Sales" else "সকল বিক্রি"} ($totalSalesCount)", fontSize = 12.sp) },
+                        label = { Text("${if (isEnglish) "All Invoices" else "সকল বিক্রি"} ($totalSalesCount)", fontSize = 12.sp) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = AppleBlue,
                             selectedLabelColor = Color.White
@@ -155,7 +166,7 @@ fun SalesScreen(
                         onClick = { showOnlyDue = true },
                         label = {
                             Text(
-                                "${if (isEnglish) "Due Sales" else "বকেয়া বিক্রি"} (${sales.count { it.dueAmount > 0 }})",
+                                "${if (isEnglish) "Due Invoices" else "বকেয়া বিক্রি"} (${invoiceSales.count { it.dueAmount > 0 }})",
                                 fontSize = 12.sp
                             )
                         },
