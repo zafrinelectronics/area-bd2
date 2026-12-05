@@ -250,7 +250,7 @@ fun SalesScreen(
                     sale = sale,
                     onViewInvoice = { onViewInvoice(sale) },
                     onCollectDue = { onCollectDue(sale) },
-                    onEditSale = { onEditSale(sale) },
+                    onEditSale = { onEditSale(sales.firstOrNull { it.invoiceNumber == sale.invoiceNumber } ?: sale) },
                     onCallCustomer = {
                         try {
                             val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${sale.customerPhone}"))
