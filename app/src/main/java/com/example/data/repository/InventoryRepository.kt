@@ -345,7 +345,7 @@ class InventoryRepository(
     suspend fun getSalesForInvoice(invoiceNumber: String): List<Sale> =
         saleDao.getSalesByInvoiceNumber(invoiceNumber)
 
-    suspend fun updateInvoiceDuePayment(invoiceNumber: String, additionalPayment: Double) {
+    suspend fun updateInvoiceDuePayment(invoiceNumber: String, additionalPayment: Double, paymentMethod: String, bankAccount: String = "") {
         require(additionalPayment > 0.0) { "Payment must be greater than zero." }
         database.withTransaction {
             val rows = saleDao.getSalesByInvoiceNumber(invoiceNumber)
@@ -369,7 +369,7 @@ class InventoryRepository(
                         amount = allocation,
                         note = "Due payment: ${row.productDetails} / $invoiceNumber",
                         dateMillis = paidAt,
-                        paymentMethod = "Cash",
+                        paymentMethod = if (bankAccount.isBlank()) paymentMethod else "$paymentMethod • $bankAccount",
                         referenceId = "SALE_${row.id}_DUE_${paidAt}"
                     ))
                     remaining -= allocation
