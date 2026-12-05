@@ -357,7 +357,7 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                                     text = "${strings.currencySymbol} ${InventoryViewModel.formatAmount(invoiceDue, lang)}",
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = if (sale.dueAmount > 0) Color(0xFFD97706) else Color(0xFF10B981)
+                                    color = if (invoiceDue > 0) Color(0xFFD97706) else Color(0xFF10B981)
                                 )
                             }
 
@@ -547,7 +547,7 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                 ) {
                     Button(
                         onClick = {
-                            PdfInvoiceGenerator.savePdfToDownloads(context, sale, shopSettings)
+                            PdfInvoiceGenerator.savePdfToDownloads(context, sale, shopSettings, invoiceItems)
                         },
                         modifier = Modifier
                             .weight(1f)
@@ -563,7 +563,7 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
 
                     Button(
                         onClick = {
-                            PdfInvoiceGenerator.printInvoice(context, sale, shopSettings)
+                            PdfInvoiceGenerator.printInvoice(context, sale, shopSettings, invoiceItems)
                         },
                         modifier = Modifier
                             .weight(1f)
@@ -614,7 +614,7 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                 OutlinedButton(
                     onClick = {
                         onDismiss()
-                        onEditSale(sale)
+                        onEditSale(invoiceItems.firstOrNull() ?: sale)
                     },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -627,7 +627,7 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                     Text(strings.btnEditMemo, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
 
-                if (sale.dueAmount > 0) {
+                if (invoiceDue > 0) {
                     Button(
                         onClick = { onCollectDue(sale) },
                         modifier = Modifier
@@ -640,7 +640,7 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                         Icon(imageVector = Icons.Default.Payments, contentDescription = "Collect Due")
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "${strings.btnCollectDue} (${strings.currencySymbol} ${InventoryViewModel.formatAmount(sale.dueAmount, lang)})",
+                            text = "${strings.btnCollectDue} (${strings.currencySymbol} ${InventoryViewModel.formatAmount(invoiceDue, lang)})",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
