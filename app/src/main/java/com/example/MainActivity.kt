@@ -370,6 +370,7 @@ fun MainAppContent(viewModel: InventoryViewModel) {
         activeInvoiceSale?.let { sale ->
             InvoiceMemoDialog(
                 sale = sale,
+                invoiceItems = allSales.filter { it.invoiceNumber == sale.invoiceNumber },
                 shopSettings = shopSettings,
                 onDismiss = { viewModel.closeInvoice() },
                 onCollectDue = { s ->
