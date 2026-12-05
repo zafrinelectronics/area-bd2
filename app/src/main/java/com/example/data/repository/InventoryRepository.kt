@@ -342,6 +342,42 @@ class InventoryRepository(
         }
     }
 
+    suspend fun getSalesForInvoice(invoiceNumber: String): List<Sale> =
+        saleDao.getSalesByInvoiceNumber(invoiceNumber)
+
+    suspend fun updateInvoiceDuePayment(invoiceNumber: String, additionalPayment: Double) {
+        require(additionalPayment > 0.0) { "Payment must be greater than zero." }
+        database.withTransaction {
+            val rows = saleDao.getSalesByInvoiceNumber(invoiceNumber)
+            val outstanding = rows.sumOf { it.dueAmount }
+            require(rows.isNotEmpty() && additionalPayment <= outstanding + 0.001) {
+                "Payment exceeds the invoice due balance."
+            }
+            var remaining = additionalPayment
+            val paidAt = System.currentTimeMillis()
+            rows.forEach { row ->
+                if (remaining > 0.000001 && row.dueAmount > 0.0) {
+                    val allocation = minOf(remaining, row.dueAmount)
+                    saleDao.updateDuePayment(
+                        row.id,
+                        row.paidAmount + allocation,
+                        (row.dueAmount - allocation).coerceAtLeast(0.0)
+                    )
+                    expenseDao.insertExpense(Expense(
+                        type = TransactionType.INCOME.name,
+                        category = "বকেয়া বিক্রয় আদায়",
+                        amount = allocation,
+                        note = "Due payment: ${row.productDetails} / $invoiceNumber",
+                        dateMillis = paidAt,
+                        paymentMethod = "Cash",
+                        referenceId = "SALE_${row.id}_DUE_${paidAt}"
+                    ))
+                    remaining -= allocation
+                }
+            }
+        }
+    }
+
     suspend fun updateDuePayment(saleId: Long, newPaidAmount: Double, newDueAmount: Double) {
         saleDao.updateDuePayment(saleId, newPaidAmount, newDueAmount)
     }
@@ -351,10 +387,19 @@ class InventoryRepository(
     }
 
     suspend fun deleteSale(sale: Sale, restoreStock: Boolean = true) {
-        saleDao.deleteSale(sale)
-        expenseDao.deleteExpensesByReferencePrefix("SALE_${sale.id}_")
-        if (restoreStock) {
-            productDao.updateProductStatus(sale.productId, ProductStatus.IN_STOCK.name)
+        deleteInvoice(sale.invoiceNumber, restoreStock)
+    }
+
+    suspend fun deleteInvoice(invoiceNumber: String, restoreStock: Boolean = true) {
+        database.withTransaction {
+            val rows = saleDao.getSalesByInvoiceNumber(invoiceNumber)
+            rows.forEach { row ->
+                saleDao.deleteSale(row)
+                expenseDao.deleteExpensesByReferencePrefix("SALE_${row.id}_")
+                if (restoreStock) {
+                    productDao.updateProductStatus(row.productId, ProductStatus.IN_STOCK.name)
+                }
+            }
         }
     }
 
