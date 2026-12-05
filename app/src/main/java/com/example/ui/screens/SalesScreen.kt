@@ -84,7 +84,7 @@ fun SalesScreen(
         val first = rows.minByOrNull { it.id }!!
         first.copy(
             productDetails = if (rows.size == 1) first.productDetails else "${rows.size} products",
-            imei = rows.joinToString(", ") { it.imei },
+            imei = if (rows.size == 1) first.imei else "See itemized invoice pages",
             costPrice = rows.sumOf { it.costPrice },
             salePrice = rows.sumOf { it.salePrice },
             paidAmount = rows.sumOf { it.paidAmount },
