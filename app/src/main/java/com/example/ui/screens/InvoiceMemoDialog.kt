@@ -72,6 +72,7 @@ import java.util.Locale
 @Composable
 fun InvoiceMemoDialog(
     sale: Sale,
+    invoiceItems: List<Sale> = listOf(sale),
     shopSettings: ShopSettings = ShopSettings(),
     onDismiss: () -> Unit,
     onCollectDue: (Sale) -> Unit,
@@ -84,6 +85,10 @@ fun InvoiceMemoDialog(
     val lang = if (isEnglish) "EN" else "BN"
     val dateFormat = SimpleDateFormat("dd MMMM, yyyy - hh:mm a", if (isEnglish) Locale.US else Locale("bn", "BD"))
     val formattedDate = dateFormat.format(Date(sale.soldAt))
+    val invoiceTotal = invoiceItems.sumOf { it.salePrice }
+    val invoicePaid = invoiceItems.sumOf { it.paidAmount }
+    val invoiceDue = invoiceItems.sumOf { it.dueAmount }
+    val invoicePaymentMethods = invoiceItems.map { it.paymentMethod }.filter { it.isNotBlank() }.distinct().joinToString(" + ")
 
     fun shareInvoiceText() {
         val invoiceText = """
@@ -100,16 +105,13 @@ ${if (isEnglish) "Phone:" else "মোবাইল:"} ${sale.customerPhone}
 ${if (sale.customerAddress.isNotBlank()) "${if (isEnglish) "Address:" else "ঠিকানা:"} ${sale.customerAddress}" else ""}
 
 ${strings.productDetailsSection}
-${if (isEnglish) "Device:" else "প্রোডাক্ট:"} ${sale.productDetails}
-${strings.imeiLabel} ${sale.imei}
-${if (sale.batteryHealth.isNotBlank()) "${strings.batteryLabel} ${sale.batteryHealth}" else ""}
-${if (sale.boxCondition.isNotBlank()) "${strings.boxLabel} ${sale.boxCondition}" else ""}
+${invoiceItems.mapIndexed { index, item -> "${index + 1}. ${item.productDetails} | ${strings.imeiLabel} ${item.imei} | ${strings.currencySymbol} ${InventoryViewModel.formatAmount(item.salePrice, lang)}" }.joinToString("\n")}
 
 [${strings.paymentSummarySection}]
-${strings.totalSalePriceLabel} ${strings.currencySymbol} ${InventoryViewModel.formatAmount(sale.salePrice, lang)}
-${strings.paidLabel} ${strings.currencySymbol} ${InventoryViewModel.formatAmount(sale.paidAmount, lang)}
-${strings.dueLabel} ${strings.currencySymbol} ${InventoryViewModel.formatAmount(sale.dueAmount, lang)}
-${strings.paymentMethodLabel}: ${sale.paymentMethod}
+${strings.totalSalePriceLabel} ${strings.currencySymbol} ${InventoryViewModel.formatAmount(invoiceTotal, lang)}
+${strings.paidLabel} ${strings.currencySymbol} ${InventoryViewModel.formatAmount(invoicePaid, lang)}
+${strings.dueLabel} ${strings.currencySymbol} ${InventoryViewModel.formatAmount(invoiceDue, lang)}
+${strings.paymentMethodLabel}: $invoicePaymentMethods
 
 [${strings.warrantySection}]
 ${sale.warrantyInfo}
@@ -182,7 +184,7 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(
-                            onClick = { onEditSale(sale) },
+                            onClick = { onEditSale(invoiceItems.firstOrNull() ?: sale) },
                             modifier = Modifier.testTag("edit_memo_button")
                         ) {
                             Icon(imageVector = Icons.Default.Edit, contentDescription = "Edit Memo", tint = AppleBlue)
@@ -288,43 +290,28 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
 
                         HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
 
-                        // Product Details
-                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        // Every product belonging to this invoice
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                text = strings.productDetailsSection,
+                                text = if (isEnglish) "Products (${invoiceItems.size})" else "পণ্য (${invoiceItems.size})",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = AppleBlue
                             )
-                            Text(
-                                text = sale.productDetails,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "${strings.imeiLabel} ${sale.imei}",
-                                fontSize = 12.sp,
-                                fontFamily = FontFamily.Monospace,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                if (sale.batteryHealth.isNotBlank()) {
-                                    Text(
-                                        text = "${strings.batteryLabel} ${sale.batteryHealth}",
-                                        fontSize = 11.sp,
-                                        color = Color(0xFF10B981)
-                                    )
+                            invoiceItems.forEachIndexed { index, item ->
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    Text("${index + 1}. ${item.productDetails}", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                    Text("${strings.imeiLabel} ${item.imei}", fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text("${strings.currencySymbol} ${InventoryViewModel.formatAmount(item.salePrice, lang)}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                        if (item.batteryHealth.isNotBlank()) Text("${strings.batteryLabel} ${item.batteryHealth}", fontSize = 11.sp, color = Color(0xFF10B981))
+                                        if (item.boxCondition.isNotBlank()) Text("${strings.boxLabel} ${item.boxCondition}", fontSize = 11.sp)
+                                    }
                                 }
-                                if (sale.boxCondition.isNotBlank()) {
-                                    Text(
-                                        text = "${strings.boxLabel} ${sale.boxCondition}",
-                                        fontSize = 11.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
+                                if (index < invoiceItems.lastIndex) HorizontalDivider()
                             }
                         }
 
@@ -338,7 +325,7 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                             ) {
                                 Text(text = strings.totalSalePriceLabel, fontSize = 13.sp)
                                 Text(
-                                    text = "${strings.currencySymbol} ${InventoryViewModel.formatAmount(sale.salePrice, lang)}",
+                                    text = "${strings.currencySymbol} ${InventoryViewModel.formatAmount(invoiceTotal, lang)}",
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -349,7 +336,7 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                             ) {
                                 Text(text = strings.paidLabel, fontSize = 13.sp)
                                 Text(
-                                    text = "${strings.currencySymbol} ${InventoryViewModel.formatAmount(sale.paidAmount, lang)}",
+                                    text = "${strings.currencySymbol} ${InventoryViewModel.formatAmount(invoicePaid, lang)}",
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color(0xFF10B981)
@@ -364,10 +351,10 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                                     text = strings.dueLabel,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (sale.dueAmount > 0) Color(0xFFD97706) else Color(0xFF10B981)
+                                    color = if (invoiceDue > 0) Color(0xFFD97706) else Color(0xFF10B981)
                                 )
                                 Text(
-                                    text = "${strings.currencySymbol} ${InventoryViewModel.formatAmount(sale.dueAmount, lang)}",
+                                    text = "${strings.currencySymbol} ${InventoryViewModel.formatAmount(invoiceDue, lang)}",
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = if (sale.dueAmount > 0) Color(0xFFD97706) else Color(0xFF10B981)
@@ -379,7 +366,7 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(text = "${strings.paymentMethodLabel}:", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(text = sale.paymentMethod, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                                Text(text = invoicePaymentMethods, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                             }
                         }
 
