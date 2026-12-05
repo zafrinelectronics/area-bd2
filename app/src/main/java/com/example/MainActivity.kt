@@ -401,9 +401,10 @@ fun MainAppContent(viewModel: InventoryViewModel) {
         saleForDuePayment?.let { sale ->
             DuePaymentDialog(
                 sale = sale,
+                shopSettings = shopSettings,
                 onDismiss = { viewModel.closeDuePayment() },
-                onPaymentConfirmed = { additionalPaid ->
-                    viewModel.recordDuePayment(sale, additionalPaid)
+                onPaymentConfirmed = { additionalPaid, method, account ->
+                    viewModel.recordDuePayment(sale, additionalPaid, method, account)
                 }
             )
         }
