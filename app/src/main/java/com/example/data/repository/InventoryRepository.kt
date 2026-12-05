@@ -1,6 +1,8 @@
 package com.example.data.repository
 
 import android.content.Context
+import androidx.room.withTransaction
+import com.example.data.db.AppDatabase
 import com.example.data.db.EmployeeDao
 import com.example.data.db.ExpenseDao
 import com.example.data.db.ProductDao
@@ -22,7 +24,8 @@ class InventoryRepository(
     private val saleDao: SaleDao,
     private val expenseDao: ExpenseDao,
     private val employeeDao: EmployeeDao,
-    private val userDao: UserDao
+    private val userDao: UserDao,
+    private val database: AppDatabase
 ) {
     private val prefs = context.getSharedPreferences("apple_area_bd_prefs", Context.MODE_PRIVATE)
 
@@ -210,6 +213,133 @@ class InventoryRepository(
             ))
         }
         return saleId
+    }
+
+    /**
+     * Records every device in one invoice. Payment channels are split across item rows
+     * so invoice totals reconcile and the cashbook receives each collected amount once.
+     */
+    suspend fun recordSales(
+        products: List<Product>,
+        customerName: String,
+        customerPhone: String,
+        customerAddress: String,
+        salePrices: Map<Long, Double>,
+        paidAmount: Double,
+        paymentMethod: String,
+        warrantyInfo: String,
+        remarks: String = "",
+        paymentBreakdown: String = ""
+    ): List<Sale> {
+        require(products.isNotEmpty()) { "At least one product is required." }
+        require(products.map { it.id }.distinct().size == products.size) { "Duplicate products are not allowed." }
+        val ordered = products.map { product ->
+            val price = salePrices[product.id] ?: error("Missing sale price for ${product.imei}")
+            require(price > 0.0) { "Sale price must be greater than zero." }
+            product to price
+        }
+        val total = ordered.sumOf { it.second }
+        require(paidAmount >= 0.0 && paidAmount <= total) { "Paid amount is outside the invoice total." }
+
+        val parsedChannels = try {
+            val json = org.json.JSONArray(paymentBreakdown)
+            (0 until json.length()).mapNotNull { index ->
+                val item = json.optJSONObject(index) ?: return@mapNotNull null
+                val amount = item.optDouble("amount", 0.0)
+                if (amount <= 0.0) null else Triple(
+                    item.optString("method", paymentMethod),
+                    amount,
+                    item.optString("account", "")
+                )
+            }
+        } catch (_: Exception) { emptyList() }
+        val channels = parsedChannels.ifEmpty {
+            if (paidAmount > 0.0) listOf(Triple(paymentMethod, paidAmount, "")) else emptyList()
+        }
+        val channelTotal = channels.sumOf { it.second }
+        require(kotlin.math.abs(channelTotal - paidAmount) < 0.01 || channels.isEmpty()) {
+            "Payment breakdown must equal the paid amount."
+        }
+
+        val invoiceNumber = "AABD-${System.currentTimeMillis()}-${java.util.UUID.randomUUID().toString().take(6).uppercase()}"
+        val soldAt = System.currentTimeMillis()
+        val itemPaid = DoubleArray(ordered.size)
+        val itemChannels = Array(ordered.size) { mutableListOf<Triple<String, Double, String>>() }
+
+        var itemIndex = 0
+        var itemRemaining = ordered.first().second
+        channels.forEach { channel ->
+            var channelRemaining = channel.second
+            while (channelRemaining > 0.000001 && itemIndex < ordered.size) {
+                val allocated = minOf(channelRemaining, itemRemaining)
+                itemPaid[itemIndex] += allocated
+                itemChannels[itemIndex].add(Triple(channel.first, allocated, channel.third))
+                channelRemaining -= allocated
+                itemRemaining -= allocated
+                if (itemRemaining <= 0.000001 && itemIndex < ordered.lastIndex) {
+                    itemIndex++
+                    itemRemaining = ordered[itemIndex].second
+                }
+            }
+        }
+
+        return database.withTransaction {
+            ordered.mapIndexed { index, (product, price) ->
+                val current = productDao.getProductById(product.id)
+                    ?: error("A selected product is no longer available.")
+                require(current.status == ProductStatus.IN_STOCK.name) {
+                    "Product ${product.imei} is no longer in stock."
+                }
+                productDao.updateProductStatus(product.id, ProductStatus.SOLD.name)
+                val rowChannels = itemChannels[index]
+                val rowBreakdown = org.json.JSONArray().apply {
+                    rowChannels.forEach { (method, amount, account) ->
+                        put(org.json.JSONObject().apply {
+                            put("method", method)
+                            put("amount", amount)
+                            put("account", account)
+                        })
+                    }
+                }.toString()
+                val rowMethod = rowChannels.map { it.first }.distinct().joinToString(" + ").ifBlank { paymentMethod }
+                val row = Sale(
+                    productId = product.id,
+                    invoiceNumber = invoiceNumber,
+                    productDetails = "${product.company} ${product.model} (${product.variant}, ${product.color})",
+                    imei = product.imei,
+                    batteryHealth = product.batteryHealth,
+                    boxCondition = product.boxCondition,
+                    customerName = customerName,
+                    customerPhone = customerPhone,
+                    customerAddress = customerAddress,
+                    costPrice = product.purchasePrice,
+                    salePrice = price,
+                    paidAmount = itemPaid[index],
+                    dueAmount = (price - itemPaid[index]).coerceAtLeast(0.0),
+                    paymentMethod = rowMethod,
+                    paymentBreakdown = rowBreakdown,
+                    warrantyInfo = warrantyInfo,
+                    soldAt = soldAt,
+                    remarks = remarks
+                )
+                val id = saleDao.insertSale(row)
+                row.copy(id = id).also { inserted ->
+                    rowChannels.forEachIndexed { allocationIndex, allocation ->
+                        val (method, amount, account) = allocation
+                        val ledgerMethod = if (account.isBlank()) method else "$method • $account"
+                        expenseDao.insertExpense(Expense(
+                            type = TransactionType.INCOME.name,
+                            category = "বিক্রয় পেমেন্ট",
+                            amount = amount,
+                            note = "বিক্রয়: ${product.model} (${product.imei}) / $invoiceNumber",
+                            dateMillis = soldAt,
+                            paymentMethod = ledgerMethod,
+                            referenceId = "SALE_${id}_$allocationIndex"
+                        ))
+                    }
+                }
+            }
+        }
     }
 
     suspend fun updateDuePayment(saleId: Long, newPaidAmount: Double, newDueAmount: Double) {
