@@ -39,18 +39,79 @@ object PdfInvoiceGenerator {
     /**
      * Builds an in-memory Android PdfDocument for the given Sale invoice
      */
-    fun createPdfDocument(context: Context, sale: Sale, shopSettings: ShopSettings): PdfDocument {
+    fun createPdfDocument(context: Context, sale: Sale, shopSettings: ShopSettings, invoiceItems: List<Sale> = listOf(sale)): PdfDocument {
         val document = PdfDocument()
         val pageInfo = PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, 1).create()
         val page = document.startPage(pageInfo)
         val canvas: Canvas = page.canvas
 
         drawInvoiceCanvas(context, canvas, sale, shopSettings)
-
         document.finishPage(page)
+
+        invoiceItems.chunked(25).forEachIndexed { pageIndex, items ->
+            val itemPageInfo = PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageIndex + 2).create()
+            val itemPage = document.startPage(itemPageInfo)
+            drawItemizedPage(itemPage.canvas, sale, items, pageIndex + 1)
+            document.finishPage(itemPage)
+        }
         return document
     }
 
+    private fun drawItemizedPage(canvas: Canvas, sale: Sale, items: List<Sale>, continuation: Int) {
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        canvas.drawColor(Color.WHITE)
+        paint.color = Color.parseColor("#0284C7")
+        canvas.drawRect(0f, 0f, PAGE_WIDTH.toFloat(), 10f, paint)
+        paint.textAlign = Paint.Align.CENTER
+        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        paint.textSize = 20f
+        paint.color = Color.parseColor("#0F172A")
+        canvas.drawText("Invoice Items - #${sale.invoiceNumber}", PAGE_WIDTH / 2f, 58f, paint)
+        paint.textSize = 11f
+        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+        paint.color = Color.parseColor("#64748B")
+        canvas.drawText("Customer: ${sale.customerName}    Phone: ${sale.customerPhone}    Page $continuation", PAGE_WIDTH / 2f, 80f, paint)
+        paint.textAlign = Paint.Align.LEFT
+        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        paint.textSize = 11f
+        paint.color = Color.parseColor("#0284C7")
+        canvas.drawText("No.", 42f, 116f, paint)
+        canvas.drawText("Product / IMEI", 76f, 116f, paint)
+        paint.textAlign = Paint.Align.RIGHT
+        canvas.drawText("Sale Price", (PAGE_WIDTH - 42).toFloat(), 116f, paint)
+        paint.color = Color.parseColor("#CBD5E1")
+        canvas.drawLine(40f, 124f, (PAGE_WIDTH - 40).toFloat(), 124f, paint)
+        var y = 150f
+        items.forEachIndexed { index, item ->
+            paint.textAlign = Paint.Align.LEFT
+            paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            paint.textSize = 10.5f
+            paint.color = Color.parseColor("#0F172A")
+            canvas.drawText("${(continuation - 1) * 25 + index + 1}.", 42f, y, paint)
+            val productLine = item.productDetails.take(58)
+            canvas.drawText(productLine, 76f, y, paint)
+            paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+            paint.textSize = 9f
+            paint.color = Color.parseColor("#475569")
+            canvas.drawText("IMEI: ${item.imei}", 76f, y + 15f, paint)
+            if (item.batteryHealth.isNotBlank() || item.boxCondition.isNotBlank()) {
+                canvas.drawText(listOf(item.batteryHealth, item.boxCondition).filter { it.isNotBlank() }.joinToString("  |  "), 76f, y + 28f, paint)
+            }
+            paint.textAlign = Paint.Align.RIGHT
+            paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            paint.textSize = 10.5f
+            paint.color = Color.parseColor("#0F172A")
+            canvas.drawText("৳ ${InventoryViewModel.formatBdt(item.salePrice)}", (PAGE_WIDTH - 42).toFloat(), y, paint)
+            paint.color = Color.parseColor("#E2E8F0")
+            canvas.drawLine(40f, y + 38f, (PAGE_WIDTH - 40).toFloat(), y + 38f, paint)
+            y += 52f
+        }
+        paint.textAlign = Paint.Align.RIGHT
+        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        paint.textSize = 12f
+        paint.color = Color.parseColor("#0F172A")
+        canvas.drawText("Invoice Total: ৳ ${InventoryViewModel.formatBdt(sale.salePrice)}", (PAGE_WIDTH - 42).toFloat(), 800f, paint)
+    }
     private fun drawInvoiceCanvas(context: Context, canvas: Canvas, sale: Sale, shopSettings: ShopSettings) {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         val dateFormat = SimpleDateFormat("dd MMMM, yyyy - hh:mm a", if (shopSettings.appLanguage == "EN") Locale.US else Locale("bn", "BD"))
@@ -330,8 +391,8 @@ object PdfInvoiceGenerator {
     /**
      * Saves the PDF to user's device Downloads directory and offers immediate viewing.
      */
-    fun savePdfToDownloads(context: Context, sale: Sale, shopSettings: ShopSettings): Uri? {
-        val pdfDocument = createPdfDocument(context, sale, shopSettings)
+    fun savePdfToDownloads(context: Context, sale: Sale, shopSettings: ShopSettings, invoiceItems: List<Sale> = listOf(sale)): Uri? {
+        val pdfDocument = createPdfDocument(context, sale, shopSettings, invoiceItems)
         val fileName = "${shopSettings.shopName.replace(" ", "_")}_Invoice_${sale.invoiceNumber}.pdf"
         var savedUri: Uri? = null
 
@@ -385,7 +446,7 @@ object PdfInvoiceGenerator {
     /**
      * Opens Android's standard system Print dialog to print directly to Wi-Fi/Bluetooth printer or Save as PDF.
      */
-    fun printInvoice(context: Context, sale: Sale, shopSettings: ShopSettings) {
+    fun printInvoice(context: Context, sale: Sale, shopSettings: ShopSettings, invoiceItems: List<Sale> = listOf(sale)) {
         val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager
         if (printManager == null) {
             Toast.makeText(context, "প্রিন্ট সার্ভিস পাওয়া যায়নি।", Toast.LENGTH_SHORT).show()
@@ -409,7 +470,7 @@ object PdfInvoiceGenerator {
 
                 val info = PrintDocumentInfo.Builder("Invoice_${sale.invoiceNumber}.pdf")
                     .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
-                    .setPageCount(1)
+                    .setPageCount(1 + invoiceItems.chunked(25).size)
                     .build()
 
                 callback?.onLayoutFinished(info, true)
@@ -427,7 +488,7 @@ object PdfInvoiceGenerator {
                 }
 
                 try {
-                    val pdf = createPdfDocument(context, sale, shopSettings)
+                    val pdf = createPdfDocument(context, sale, shopSettings, invoiceItems)
                     printedPdf = pdf
                     val outputStream = FileOutputStream(destination?.fileDescriptor)
                     pdf.writeTo(outputStream)
