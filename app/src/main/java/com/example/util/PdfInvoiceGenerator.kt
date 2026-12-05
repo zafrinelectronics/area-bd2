@@ -472,7 +472,7 @@ object PdfInvoiceGenerator {
 
                 val info = PrintDocumentInfo.Builder("Invoice_${sale.invoiceNumber}.pdf")
                     .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
-                    .setPageCount(1 + if (invoiceItems.size > 1) invoiceItems.chunked(25).size else 0)
+                    .setPageCount(1 + if (invoiceItems.size > 1) invoiceItems.chunked(12).size else 0)
                     .build()
 
                 callback?.onLayoutFinished(info, true)
