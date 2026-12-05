@@ -48,11 +48,13 @@ object PdfInvoiceGenerator {
         drawInvoiceCanvas(context, canvas, sale, shopSettings)
         document.finishPage(page)
 
-        invoiceItems.chunked(25).forEachIndexed { pageIndex, items ->
-            val itemPageInfo = PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageIndex + 2).create()
-            val itemPage = document.startPage(itemPageInfo)
-            drawItemizedPage(itemPage.canvas, sale, items, pageIndex + 1)
-            document.finishPage(itemPage)
+        if (invoiceItems.size > 1) {
+            invoiceItems.chunked(25).forEachIndexed { pageIndex, items ->
+                val itemPageInfo = PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageIndex + 2).create()
+                val itemPage = document.startPage(itemPageInfo)
+                drawItemizedPage(itemPage.canvas, sale, items, pageIndex + 1)
+                document.finishPage(itemPage)
+            }
         }
         return document
     }
@@ -470,7 +472,7 @@ object PdfInvoiceGenerator {
 
                 val info = PrintDocumentInfo.Builder("Invoice_${sale.invoiceNumber}.pdf")
                     .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
-                    .setPageCount(1 + invoiceItems.chunked(25).size)
+                    .setPageCount(1 + if (invoiceItems.size > 1) invoiceItems.chunked(25).size else 0)
                     .build()
 
                 callback?.onLayoutFinished(info, true)
