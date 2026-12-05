@@ -1056,10 +1056,10 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
         _saleForDuePayment.value = null
     }
 
-    fun recordDuePayment(sale: Sale, additionalPayment: Double) {
+    fun recordDuePayment(sale: Sale, additionalPayment: Double, paymentMethod: String, bankAccount: String) {
         viewModelScope.launch {
             try {
-                repository.updateInvoiceDuePayment(sale.invoiceNumber, additionalPayment)
+                repository.updateInvoiceDuePayment(sale.invoiceNumber, additionalPayment, paymentMethod, bankAccount)
                 triggerAutoCloudBackup()
                 NotificationHelper.notifyDueCollected(getApplication(), sale.customerName, additionalPayment)
                 _saleForDuePayment.value = null
