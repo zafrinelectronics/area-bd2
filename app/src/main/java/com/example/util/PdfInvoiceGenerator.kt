@@ -49,7 +49,7 @@ object PdfInvoiceGenerator {
         document.finishPage(page)
 
         if (invoiceItems.size > 1) {
-            invoiceItems.chunked(25).forEachIndexed { pageIndex, items ->
+            invoiceItems.chunked(12).forEachIndexed { pageIndex, items ->
                 val itemPageInfo = PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageIndex + 2).create()
                 val itemPage = document.startPage(itemPageInfo)
                 drawItemizedPage(itemPage.canvas, sale, items, pageIndex + 1)
@@ -89,7 +89,7 @@ object PdfInvoiceGenerator {
             paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             paint.textSize = 10.5f
             paint.color = Color.parseColor("#0F172A")
-            canvas.drawText("${(continuation - 1) * 25 + index + 1}.", 42f, y, paint)
+            canvas.drawText("${(continuation - 1) * 12 + index + 1}.", 42f, y, paint)
             val productLine = item.productDetails.take(58)
             canvas.drawText(productLine, 76f, y, paint)
             paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
