@@ -1039,11 +1039,11 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun deleteSale(sale: Sale, restoreStock: Boolean) {
         viewModelScope.launch {
-            repository.deleteSale(sale, restoreStock)
+            repository.deleteInvoice(sale.invoiceNumber, restoreStock)
             triggerAutoCloudBackup()
             _editingSale.value = null
             _activeInvoiceSale.value = null
-            _snackbarMessage.value = if (restoreStock) "মেমো মুছে ডিভাইসটি স্টকে ফেরত আনা হয়েছে।" else "মেমো মুছে ফেলা হয়েছে।"
+            _snackbarMessage.value = if (restoreStock) "Invoice deleted and all devices returned to stock." else "Invoice deleted."
         }
     }
 
@@ -1058,13 +1058,15 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun recordDuePayment(sale: Sale, additionalPayment: Double) {
         viewModelScope.launch {
-            val newPaid = sale.paidAmount + additionalPayment
-            val newDue = (sale.dueAmount - additionalPayment).coerceAtLeast(0.0)
-            repository.updateDuePayment(sale.id, newPaid, newDue)
-            triggerAutoCloudBackup()
-            NotificationHelper.notifyDueCollected(getApplication(), sale.customerName, additionalPayment)
-            _saleForDuePayment.value = null
-            _snackbarMessage.value = "৳ ${formatBdt(additionalPayment)} বকেয়া জমা সফল হয়েছে!"
+            try {
+                repository.updateInvoiceDuePayment(sale.invoiceNumber, additionalPayment)
+                triggerAutoCloudBackup()
+                NotificationHelper.notifyDueCollected(getApplication(), sale.customerName, additionalPayment)
+                _saleForDuePayment.value = null
+                _snackbarMessage.value = "৳ ${formatBdt(additionalPayment)} due payment received successfully!"
+            } catch (error: Exception) {
+                _snackbarMessage.value = error.localizedMessage ?: "Could not record due payment."
+            }
         }
     }
 
