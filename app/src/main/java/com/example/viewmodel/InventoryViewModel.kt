@@ -966,6 +966,47 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    fun completeMultiSale(
+        products: List<Product>,
+        salePrices: Map<Long, Double>,
+        customerName: String,
+        customerPhone: String,
+        customerAddress: String,
+        paidAmount: Double,
+        paymentMethod: String,
+        warrantyInfo: String,
+        remarks: String,
+        paymentBreakdown: String
+    ) {
+        if (products.isEmpty()) return
+        viewModelScope.launch {
+            try {
+                val recorded = repository.recordSales(
+                    products = products,
+                    customerName = customerName.trim(),
+                    customerPhone = customerPhone.trim(),
+                    customerAddress = customerAddress.trim(),
+                    salePrices = salePrices,
+                    paidAmount = paidAmount,
+                    paymentMethod = paymentMethod,
+                    warrantyInfo = warrantyInfo,
+                    remarks = remarks,
+                    paymentBreakdown = paymentBreakdown
+                )
+                _productToSell.value = null
+                _activeInvoiceSale.value = recorded.firstOrNull()
+                val total = recorded.sumOf { it.salePrice }
+                _snackbarMessage.value = "${recorded.size} item(s) sold successfully. Invoice generated."
+                recorded.forEach { sale ->
+                    NotificationHelper.notifySale(getApplication(), sale.productDetails, sale.salePrice, sale.invoiceNumber)
+                }
+                triggerAutoCloudBackup()
+            } catch (error: Exception) {
+                _snackbarMessage.value = error.localizedMessage ?: "Could not complete this sale. Please check stock and payment details."
+            }
+        }
+    }
+
     // Invoice View / Dialog
     fun openInvoice(sale: Sale) {
         _activeInvoiceSale.value = sale
