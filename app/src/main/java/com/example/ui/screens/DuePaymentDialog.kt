@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -38,13 +41,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.data.model.Sale
+import com.example.data.model.ShopSettings
 import com.example.viewmodel.InventoryViewModel
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DuePaymentDialog(
     sale: Sale,
+    shopSettings: ShopSettings = ShopSettings(),
     onDismiss: () -> Unit,
-    onPaymentConfirmed: (additionalAmount: Double) -> Unit
+    onPaymentConfirmed: (additionalAmount: Double, paymentMethod: String, bankAccount: String) -> Unit
 ) {
     val strings = com.example.ui.LocalAppStrings.current
     val isEnglish = strings.tabDashboard == "Dashboard"
@@ -52,6 +58,9 @@ fun DuePaymentDialog(
 
     var paymentAmountStr by remember { mutableStateOf(sale.dueAmount.toLong().toString()) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var selectedMethod by remember { mutableStateOf("Cash") }
+    var selectedBankAccount by remember { mutableStateOf(shopSettings.bankAccounts.firstOrNull().orEmpty()) }
+    val paymentMethods = listOf("Cash", "bKash", "Nagad", "Bank Transfer", "Other")
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -118,6 +127,24 @@ fun DuePaymentDialog(
                     shape = RoundedCornerShape(12.dp)
                 )
 
+                Text(if (isEnglish) "Payment method" else "পেমেন্ট মাধ্যম", fontWeight = FontWeight.SemiBold)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    paymentMethods.forEach { method ->
+                        FilterChip(selected = selectedMethod == method, onClick = { selectedMethod = method }, label = { Text(method) })
+                    }
+                }
+                if (selectedMethod == "Bank Transfer") {
+                    Text(if (isEnglish) "Bank account" else "ব্যাংক অ্যাকাউন্ট", fontWeight = FontWeight.Medium)
+                    if (shopSettings.bankAccounts.isEmpty()) {
+                        Text(if (isEnglish) "Add a bank account in Accounts first." else "আগে Accounts থেকে ব্যাংক অ্যাকাউন্ট যোগ করুন।", color = MaterialTheme.colorScheme.error)
+                    } else {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            shopSettings.bankAccounts.forEach { account ->
+                                FilterChip(selected = selectedBankAccount == account, onClick = { selectedBankAccount = account }, label = { Text(account) })
+                            }
+                        }
+                    }
+                }
                 errorMessage?.let { err ->
                     Text(
                         text = err,
@@ -138,7 +165,11 @@ fun DuePaymentDialog(
                             return@Button
                         }
                         errorMessage = null
-                        onPaymentConfirmed(amount)
+                        if (selectedMethod == "Bank Transfer" && selectedBankAccount.isBlank()) {
+                            errorMessage = if (isEnglish) "Please select a bank account." else "ব্যাংক অ্যাকাউন্ট নির্বাচন করুন।"
+                            return@Button
+                        }
+                        onPaymentConfirmed(amount, selectedMethod, if (selectedMethod == "Bank Transfer") selectedBankAccount else "")
                     },
                     modifier = Modifier
                         .fillMaxWidth()
