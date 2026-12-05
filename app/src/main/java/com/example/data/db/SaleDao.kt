@@ -20,6 +20,9 @@ interface SaleDao {
     @Query("SELECT * FROM sales WHERE id = :id LIMIT 1")
     suspend fun getSaleById(id: Long): Sale?
 
+    @Query("SELECT * FROM sales WHERE invoiceNumber = :invoiceNumber ORDER BY id ASC")
+    suspend fun getSalesByInvoiceNumber(invoiceNumber: String): List<Sale>
+
     @Query("SELECT * FROM sales WHERE invoiceNumber = :invoiceNumber LIMIT 1")
     suspend fun getSaleByInvoiceNumber(invoiceNumber: String): Sale?
 
