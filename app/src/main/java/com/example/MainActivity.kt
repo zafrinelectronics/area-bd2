@@ -71,7 +71,7 @@ import com.example.ui.screens.InvoiceMemoDialog
 import com.example.ui.screens.LoginScreen
 import com.example.ui.screens.ReportsScreen
 import com.example.ui.screens.ReturnProductDialog
-import com.example.ui.screens.SaleCheckoutDialog
+import com.example.ui.screens.MultiSaleCheckoutDialog
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.StockScreen
 import com.example.ui.screens.SalesScreen
@@ -342,18 +342,20 @@ fun MainAppContent(viewModel: InventoryViewModel) {
             )
         }
 
-        // 2. Sale Checkout Dialog
+        // 2. Multi-item Sale Checkout Dialog
         productToSell?.let { product ->
-            SaleCheckoutDialog(
-                product = product,
+            MultiSaleCheckoutDialog(
+                initialProduct = product,
+                availableProducts = allProducts.filter { it.status == ProductStatus.IN_STOCK.name },
                 shopSettings = shopSettings,
                 onDismiss = { viewModel.closeSaleCheckout() },
-                onConfirmSale = { name, phone, address, salePrice, paidAmount, paymentMethod, warranty, remarks, paymentBreakdown ->
-                    viewModel.completeSale(
+                onConfirmSale = { products, prices, name, phone, address, paidAmount, paymentMethod, warranty, remarks, paymentBreakdown ->
+                    viewModel.completeMultiSale(
+                        products = products,
+                        salePrices = prices,
                         customerName = name,
                         customerPhone = phone,
                         customerAddress = address,
-                        salePrice = salePrice,
                         paidAmount = paidAmount,
                         paymentMethod = paymentMethod,
                         warrantyInfo = warranty,
