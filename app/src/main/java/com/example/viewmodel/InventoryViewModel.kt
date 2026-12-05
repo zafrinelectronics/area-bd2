@@ -240,7 +240,8 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
             db.saleDao(),
             db.expenseDao(),
             db.employeeDao(),
-            db.userDao()
+            db.userDao(),
+            db
         )
 
         allProducts = repository.allProducts.stateIn(
