@@ -994,7 +994,18 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
                     paymentBreakdown = paymentBreakdown
                 )
                 _productToSell.value = null
-                _activeInvoiceSale.value = recorded.firstOrNull()
+                val firstSale = recorded.first()
+                _activeInvoiceSale.value = firstSale.copy(
+                    productDetails = if (recorded.size == 1) firstSale.productDetails else "${recorded.size} products",
+                    imei = if (recorded.size == 1) firstSale.imei else "See itemized invoice pages",
+                    batteryHealth = if (recorded.size == 1) firstSale.batteryHealth else "",
+                    boxCondition = if (recorded.size == 1) firstSale.boxCondition else "",
+                    costPrice = recorded.sumOf { it.costPrice },
+                    salePrice = recorded.sumOf { it.salePrice },
+                    paidAmount = recorded.sumOf { it.paidAmount },
+                    dueAmount = recorded.sumOf { it.dueAmount },
+                    paymentMethod = recorded.map { it.paymentMethod }.distinct().joinToString(" + ")
+                )
                 val total = recorded.sumOf { it.salePrice }
                 _snackbarMessage.value = "${recorded.size} item(s) sold successfully. Invoice generated."
                 recorded.forEach { sale ->
