@@ -976,7 +976,8 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
         paymentMethod: String,
         warrantyInfo: String,
         remarks: String,
-        paymentBreakdown: String
+        paymentBreakdown: String,
+        soldAt: Long = System.currentTimeMillis()
     ) {
         if (products.isEmpty()) return
         viewModelScope.launch {
@@ -991,7 +992,8 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
                     paymentMethod = paymentMethod,
                     warrantyInfo = warrantyInfo,
                     remarks = remarks,
-                    paymentBreakdown = paymentBreakdown
+                    paymentBreakdown = paymentBreakdown,
+                    soldAt = soldAt
                 )
                 _productToSell.value = null
                 val firstSale = recorded.first()
