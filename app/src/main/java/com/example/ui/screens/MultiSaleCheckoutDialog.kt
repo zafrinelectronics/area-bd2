@@ -52,6 +52,9 @@ fun MultiSaleCheckoutDialog(
     var amounts by remember { mutableStateOf(mapOf("Cash" to initialProduct.targetSalePrice.toString())) }
     var bankAccount by remember { mutableStateOf(shopSettings.bankAccounts.firstOrNull().orEmpty()) }
     var expanded by remember { mutableStateOf(false) }
+    var imeiSearch by remember { mutableStateOf("") }
+    var showSaleDatePicker by remember { mutableStateOf(false) }
+    val saleDateState = rememberDatePickerState(initialSelectedDateMillis = System.currentTimeMillis())
     var error by remember { mutableStateOf<String?>(null) }
 
     val total = selected.sumOf { prices[it.id]?.toDoubleOrNull() ?: 0.0 }
@@ -112,7 +115,7 @@ fun MultiSaleCheckoutDialog(
                         shape = RoundedCornerShape(12.dp)
                     )
                     ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                        availableProducts.filter { p -> selected.none { it.id == p.id } }.forEach { product ->
+                        availableProducts.filter { p -> selected.none { it.id == p.id } && (imeiSearch.isBlank() || p.imei.contains(imeiSearch)) }.forEach { product ->
                             DropdownMenuItem(
                                 text = { Text("${product.company} ${product.model} • ${product.imei}") },
                                 onClick = {
@@ -199,7 +202,7 @@ fun MultiSaleCheckoutDialog(
                                     error = "Check payment amounts."
                                 } else {
                                     error = null
-                                    onConfirmSale(selected, finalPrices, customerName.ifBlank { "Walk-in Customer" }, customerPhone.ifBlank { "N/A" }, customerAddress, paid, selectedMethods.sorted().joinToString(" + "), warranty, remarks, breakdown)
+                                    onConfirmSale(selected, finalPrices, customerName.ifBlank { "Walk-in Customer" }, customerPhone.ifBlank { "N/A" }, customerAddress, paid, selectedMethods.sorted().joinToString(" + "), warranty, remarks, breakdown, saleDateState.selectedDateMillis ?: System.currentTimeMillis())
                                 }
                             }
                         }
