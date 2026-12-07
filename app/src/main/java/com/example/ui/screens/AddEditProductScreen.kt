@@ -1303,6 +1303,23 @@ fun AddEditProductScreen(
                 }
             }
 
+            // Stock entry date selector
+            item {
+                OutlinedButton(
+                    onClick = { showStockDatePicker = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Stock date: ${java.text.SimpleDateFormat("dd MMM yyyy", java.util.Locale.getDefault()).format(java.util.Date(stockDateState.selectedDateMillis ?: System.currentTimeMillis()))}")
+                }
+                if (showStockDatePicker) {
+                    DatePickerDialog(
+                        onDismissRequest = { showStockDatePicker = false },
+                        confirmButton = { TextButton(onClick = { showStockDatePicker = false }) { Text("OK") } },
+                        dismissButton = { TextButton(onClick = { showStockDatePicker = false }) { Text("Cancel") } }
+                    ) { DatePicker(state = stockDateState) }
+                }
+            }
+
             // Validation error message if any
             validationError?.let { err ->
                 item {
