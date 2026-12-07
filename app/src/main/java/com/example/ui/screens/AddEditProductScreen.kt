@@ -1388,7 +1388,8 @@ fun AddEditProductScreen(
                                 notes,
                                 productType,
                                 purchasePaymentStatus,
-                                when (purchasePaymentStatus) { "Paid" -> cost; "Unpaid" -> 0.0; else -> (purchasePaidAmountStr.toDoubleOrNull() ?: 0.0).coerceIn(0.0, cost) }
+                                when (purchasePaymentStatus) { "Paid" -> cost; "Unpaid" -> 0.0; else -> (purchasePaidAmountStr.toDoubleOrNull() ?: 0.0).coerceIn(0.0, cost) },
+                                stockDateState.selectedDateMillis ?: System.currentTimeMillis()
                             )
                         }
                     },
