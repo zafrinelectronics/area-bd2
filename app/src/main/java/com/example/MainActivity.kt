@@ -349,7 +349,7 @@ fun MainAppContent(viewModel: InventoryViewModel) {
                 availableProducts = allProducts.filter { it.status == ProductStatus.IN_STOCK.name },
                 shopSettings = shopSettings,
                 onDismiss = { viewModel.closeSaleCheckout() },
-                onConfirmSale = { products, prices, name, phone, address, paidAmount, paymentMethod, warranty, remarks, paymentBreakdown ->
+                onConfirmSale = { products, prices, name, phone, address, paidAmount, paymentMethod, warranty, remarks, paymentBreakdown, soldAt ->
                     viewModel.completeMultiSale(
                         products = products,
                         salePrices = prices,
@@ -360,7 +360,8 @@ fun MainAppContent(viewModel: InventoryViewModel) {
                         paymentMethod = paymentMethod,
                         warrantyInfo = warranty,
                         remarks = remarks,
-                        paymentBreakdown = paymentBreakdown
+                        paymentBreakdown = paymentBreakdown,
+                        soldAt = soldAt
                     )
                 }
             )
