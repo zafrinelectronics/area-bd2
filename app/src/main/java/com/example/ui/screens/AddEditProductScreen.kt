@@ -36,6 +36,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -89,7 +93,8 @@ fun AddEditProductScreen(
         notes: String,
         productType: String,
         purchasePaymentStatus: String,
-        purchasePaidAmount: Double
+        purchasePaidAmount: Double,
+        stockAddedAt: Long
     ) -> Unit,
     onSaveBatch: (
         company: String,
@@ -105,13 +110,16 @@ fun AddEditProductScreen(
         notes: String,
         productType: String,
         purchasePaymentStatus: String,
-        purchasePaidAmount: Double
-    ) -> Unit = { _, _, _, _, _, _, _, _, _, _, _, _, _, _ -> },
+        purchasePaidAmount: Double,
+        stockAddedAt: Long
+    ) -> Unit = { _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ -> },
     initialBatchMode: Boolean = false,
     onBack: () -> Unit
 ) {
     // Mode toggle: Single vs Batch (only when adding new, not editing)
     var isBatchMode by remember { mutableStateOf(initialBatchMode && editingProduct == null) }
+    var showStockDatePicker by remember { mutableStateOf(false) }
+    val stockDateState = rememberDatePickerState(initialSelectedDateMillis = editingProduct?.createdAt ?: System.currentTimeMillis())
 
     var productType by remember { mutableStateOf(editingProduct?.productType ?: "New") }
 
