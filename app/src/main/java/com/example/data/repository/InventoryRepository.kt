@@ -229,7 +229,8 @@ class InventoryRepository(
         paymentMethod: String,
         warrantyInfo: String,
         remarks: String = "",
-        paymentBreakdown: String = ""
+        paymentBreakdown: String = "",
+        soldAt: Long = System.currentTimeMillis()
     ): List<Sale> {
         require(products.isNotEmpty()) { "At least one product is required." }
         require(products.map { it.id }.distinct().size == products.size) { "Duplicate products are not allowed." }
@@ -262,7 +263,6 @@ class InventoryRepository(
         }
 
         val invoiceNumber = "AABD-${System.currentTimeMillis()}-${java.util.UUID.randomUUID().toString().take(6).uppercase()}"
-        val soldAt = System.currentTimeMillis()
         val itemPaid = DoubleArray(ordered.size)
         val itemChannels = Array(ordered.size) { mutableListOf<Triple<String, Double, String>>() }
 
