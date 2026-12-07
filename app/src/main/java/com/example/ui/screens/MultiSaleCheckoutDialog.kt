@@ -130,6 +130,8 @@ fun MultiSaleCheckoutDialog(
                     }
                 }
 
+                OutlinedButton(onClick = { showSaleDatePicker = true }, modifier = Modifier.fillMaxWidth()) { Text("Sale date: ${java.text.SimpleDateFormat("dd MMM yyyy", java.util.Locale.getDefault()).format(java.util.Date(saleDateState.selectedDateMillis ?: System.currentTimeMillis()))}") }
+                if (showSaleDatePicker) DatePickerDialog(onDismissRequest = { showSaleDatePicker = false }, confirmButton = { TextButton(onClick = { showSaleDatePicker = false }) { Text("OK") } }, dismissButton = { TextButton(onClick = { showSaleDatePicker = false }) { Text("Cancel") } }) { DatePicker(state = saleDateState) }
                 HorizontalDivider()
                 Text("Customer details", fontWeight = FontWeight.Bold)
                 OutlinedTextField(customerName, { customerName = it }, label = { Text("Customer name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
