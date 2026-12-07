@@ -38,7 +38,7 @@ fun MultiSaleCheckoutDialog(
         products: List<Product>, prices: Map<Long, Double>,
         customerName: String, customerPhone: String, customerAddress: String,
         paidAmount: Double, paymentMethod: String, warranty: String, remarks: String,
-        paymentBreakdown: String
+        paymentBreakdown: String, soldAt: Long
     ) -> Unit
 ) {
     var selected by remember { mutableStateOf(listOf(initialProduct)) }
@@ -106,6 +106,7 @@ fun MultiSaleCheckoutDialog(
                         }
                     }
                 }
+                OutlinedTextField(imeiSearch, { imeiSearch = it.filter(Char::isDigit).take(15); expanded = true }, label = { Text("Search by IMEI") }, placeholder = { Text("Enter IMEI to find an in-stock phone") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
                     OutlinedTextField(
                         value = "Add another in-stock product",
@@ -122,6 +123,7 @@ fun MultiSaleCheckoutDialog(
                                     selected = selected + product
                                     prices = prices + (product.id to product.targetSalePrice.toString())
                                     expanded = false
+                                    imeiSearch = ""
                                 }
                             )
                         }
