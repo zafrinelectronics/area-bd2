@@ -773,7 +773,7 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
                     productType = productType,
                     purchasePaymentStatus = purchasePaymentStatus,
                     purchasePaidAmount = purchasePaidAmount.coerceIn(0.0, purchasePrice),
-                    createdAt = current.createdAt
+                    createdAt = stockAddedAt
                 )
                 repository.updateProduct(updated)
                 triggerAutoCloudBackup()
