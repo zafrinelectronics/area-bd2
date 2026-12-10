@@ -750,7 +750,9 @@ fun MainAppContent(viewModel: InventoryViewModel) {
                         expenses = allExpenses,
                         onAddPayment = { supplier, amount, method, note ->
                             viewModel.addExpense("EXPENSE", "Supplier Payment", amount, "Supplier: $supplier | $note", method)
-                        }
+                        },
+                        onRenameSupplier = { oldName, newName -> viewModel.renameSupplier(oldName, newName) },
+                        onDeleteSupplier = { name -> viewModel.deleteSupplier(name) }
                     )
                     AppTab.TRANSACTIONS -> TransactionsScreen(sales = allSales, expenses = allExpenses)
                     AppTab.REPORTS -> ReportsScreen(
