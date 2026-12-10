@@ -761,7 +761,16 @@ fun MainAppContent(viewModel: InventoryViewModel) {
                     AppTab.ACCOUNTS -> AccountsScreen(
                         settings = shopSettings,
                         expenses = allExpenses,
-                        onSave = { viewModel.updateShopSettings(it) }
+                        onSave = { viewModel.updateShopSettings(it) },
+                        onWithdraw = { accountKey, amount, note ->
+                            viewModel.addExpense(
+                                type = com.example.data.model.TransactionType.EXPENSE.name,
+                                category = "Account Withdrawal",
+                                amount = amount,
+                                note = note.ifBlank { "Withdrawn from account" },
+                                paymentMethod = accountKey
+                            )
+                        }
                     )
                     AppTab.MORE -> MoreScreen(
                         onNavigate = { viewModel.setTab(it) },
