@@ -5,6 +5,7 @@ import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.Data
 import androidx.work.WorkManager
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
@@ -12,6 +13,7 @@ import java.util.concurrent.TimeUnit
 object TelegramBackupScheduler {
     private const val DAILY_WORK = "apple_area_telegram_daily_backup"
     private const val NOW_WORK = "apple_area_telegram_backup_after_sync"
+    const val INPUT_IS_DAILY = "telegram_backup_is_daily"
 
     fun scheduleDaily(context: Context) {
         scheduleNextMidnight(context)
@@ -36,6 +38,7 @@ object TelegramBackupScheduler {
         }
         val delay = (next.timeInMillis - now.timeInMillis).coerceAtLeast(1L)
         val request = OneTimeWorkRequestBuilder<TelegramBackupWorker>()
+            .setInputData(Data.Builder().putBoolean(INPUT_IS_DAILY, true).build())
             .setInitialDelay(delay, TimeUnit.MILLISECONDS)
             .setConstraints(
                 Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
