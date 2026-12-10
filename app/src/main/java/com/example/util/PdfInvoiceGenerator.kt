@@ -178,12 +178,12 @@ object PdfInvoiceGenerator {
 
         // Light blue rounded box covering customer, product, pricing and payment details
         paint.style = Paint.Style.FILL
-        paint.color = Color.parseColor("#EFF6FF")
+        paint.color = Color.parseColor("#D6E4F1")
         canvas.drawRoundRect(40f, 154f, (PAGE_WIDTH - 40).toFloat(), 460f, 10f, 10f, paint)
 
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 1f
-        paint.color = Color.parseColor("#BFDBFE")
+        paint.color = Color.parseColor("#9ABCE0")
         canvas.drawRoundRect(40f, 154f, (PAGE_WIDTH - 40).toFloat(), 460f, 10f, 10f, paint)
 
         paint.style = Paint.Style.FILL
