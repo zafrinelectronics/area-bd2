@@ -89,7 +89,7 @@ fun SalesScreen(
     var showOnlyDue by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
     var selectedSaleDate by remember { mutableStateOf<Long?>(null) }
-    var selectedSaleMonth by remember { mutableStateOf(SimpleDateFormat("yyyy-MM", Locale.US).format(Date())) }
+    var selectedSaleMonth by remember { mutableStateOf<String?>(SimpleDateFormat("yyyy-MM", Locale.US).format(Date())) }
     val saleDatePickerState = rememberDatePickerState()
 
     val invoiceSales = sales.groupBy { it.invoiceNumber }.values.map { rows ->
