@@ -1266,6 +1266,38 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
         )
     }
 
+    fun renameSupplier(oldName: String, newName: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val old = oldName.trim()
+                val new = newName.trim()
+                require(new.isNotBlank()) { "Supplier name cannot be empty." }
+                require(allProducts.value.none { it.supplier.trim().equals(new, true) && !it.supplier.trim().equals(old, true) }) { "A supplier with this name already exists." }
+                allProducts.value.filter { it.supplier.trim().equals(old, true) }.forEach { repository.updateProduct(it.copy(supplier = new)) }
+                allExpenses.value.filter { it.category == "Supplier Payment" && it.note.startsWith("Supplier: $old |") }.forEach { expense ->
+                    repository.updateExpense(expense.copy(note = expense.note.replaceFirst("Supplier: $old |", "Supplier: $new |")))
+                }
+                triggerAutoCloudBackup()
+                _snackbarMessage.value = "Supplier renamed successfully."
+            } catch (error: Exception) {
+                _snackbarMessage.value = error.localizedMessage ?: "Could not rename supplier."
+            }
+        }
+    }
+
+    fun deleteSupplier(name: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val supplier = name.trim()
+                allProducts.value.filter { it.supplier.trim().equals(supplier, true) }.forEach { repository.updateProduct(it.copy(supplier = "")) }
+                triggerAutoCloudBackup()
+                _snackbarMessage.value = "Supplier removed. Stock records were kept."
+            } catch (error: Exception) {
+                _snackbarMessage.value = error.localizedMessage ?: "Could not delete supplier."
+            }
+        }
+    }
+
     fun saveTelegramBackupSettings(token: String, chatId: String, password: String) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
