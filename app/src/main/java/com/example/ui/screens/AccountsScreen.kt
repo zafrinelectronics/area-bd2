@@ -1,59 +1,59 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.data.model.ShopSettings
 import com.example.data.model.Expense
 import com.example.data.model.TransactionType
 import com.example.ui.theme.AppleBlue
 
-@OptIn(ExperimentalMaterial3Api::class)
+private data class TrackedAccount(val title: String, val method: String, val entry: String = "") {
+    val ledgerKey: String get() = if (entry.isBlank()) method else "$method • $entry"
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AccountsScreen(
     settings: ShopSettings,
     expenses: List<Expense> = emptyList(),
-    onSave: (ShopSettings) -> Unit
+    onSave: (ShopSettings) -> Unit,
+    onWithdraw: (paymentMethod: String, amount: Double, note: String) -> Unit = { _, _, _ -> }
 ) {
-    var bankName by remember { mutableStateOf("") }
+    var accountType by remember { mutableStateOf("Bank Transfer") }
+    var institution by remember { mutableStateOf("") }
     var accountName by remember { mutableStateOf("") }
     var accountNumber by remember { mutableStateOf("") }
-    val trackedAccounts = listOf("Cash", "bKash", "Nagad", "Other") + settings.bankAccounts
-    val accountBalances = trackedAccounts.associateWith { account ->
-        expenses.filter { it.paymentMethod.contains(account, ignoreCase = true) }.sumOf {
-            if (it.type == TransactionType.INCOME.name || it.type == TransactionType.LOAN_RECEIVED.name) it.amount else -it.amount
-        }
-    }
+    var withdrawTarget by remember { mutableStateOf<TrackedAccount?>(null) }
+    var withdrawAmount by remember { mutableStateOf("") }
+    var withdrawNote by remember { mutableStateOf("") }
+    var withdrawError by remember { mutableStateOf<String?>(null) }
+
+    val tracked = buildList {
+        add(TrackedAccount("Cash", "Cash"))
+        add(TrackedAccount("Other", "Other"))
+        settings.bankAccounts.forEach { add(TrackedAccount(it, "Bank Transfer", it)) }
+        settings.bKashAccounts.forEach { add(TrackedAccount("bKash • $it", "bKash", it)) }
+        settings.nagadAccounts.forEach { add(TrackedAccount("Nagad • $it", "Nagad", it)) }
+        if (settings.bKashAccounts.isEmpty() && expenses.any { it.paymentMethod == "bKash" }) add(TrackedAccount("bKash (unassigned)", "bKash"))
+        if (settings.nagadAccounts.isEmpty() && expenses.any { it.paymentMethod == "Nagad" }) add(TrackedAccount("Nagad (unassigned)", "Nagad"))
+    }.distinctBy { it.ledgerKey }
+
+    fun balanceFor(account: TrackedAccount): Double = expenses
+        .filter { it.paymentMethod == account.ledgerKey }
+        .sumOf { if (it.type == TransactionType.INCOME.name || it.type == TransactionType.LOAN_RECEIVED.name) it.amount else -it.amount }
 
     Scaffold(topBar = { TopAppBar(title = { Text("Accounts", fontWeight = FontWeight.Bold) }) }) { padding ->
         LazyColumn(
@@ -62,52 +62,121 @@ fun AccountsScreen(
         ) {
             item {
                 Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row {
                             Icon(Icons.Default.AccountBalance, contentDescription = null, tint = AppleBlue)
-                            Text("  Add Bank Account", fontWeight = FontWeight.Bold)
+                            Text("  Add Account", fontWeight = FontWeight.Bold)
                         }
-                        OutlinedTextField(value = bankName, onValueChange = { bankName = it }, label = { Text("Bank Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(value = accountName, onValueChange = { accountName = it }, label = { Text("Account Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(value = accountNumber, onValueChange = { accountNumber = it }, label = { Text("Account Number") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("Bank Transfer", "bKash", "Nagad").forEach { type ->
+                                FilterChip(selected = accountType == type, onClick = { accountType = type }, label = { Text(type) })
+                            }
+                        }
+                        if (accountType == "Bank Transfer") {
+                            OutlinedTextField(institution, { institution = it }, label = { Text("Bank Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        }
+                        OutlinedTextField(accountName, { accountName = it }, label = { Text("Account Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(accountNumber, { accountNumber = it }, label = { Text(if (accountType == "Bank Transfer") "Account Number" else "$accountType Number") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                         Button(
                             onClick = {
-                                val entry = listOf(bankName, accountName, accountNumber).joinToString(" | ") { it.trim().replace("|", "") }
-                                if (bankName.isNotBlank() && accountName.isNotBlank() && accountNumber.isNotBlank() && !settings.bankAccounts.contains(entry)) {
-                                    onSave(settings.copy(bankAccounts = settings.bankAccounts + entry))
-                                    bankName = ""; accountName = ""; accountNumber = ""
+                                val saved = (if (accountType == "Bank Transfer") listOf(institution, accountName, accountNumber) else listOf(accountName, accountNumber)).joinToString(" | ") { it.trim().replace("|", "") }
+                                when (accountType) {
+                                    "Bank Transfer" -> onSave(settings.copy(bankAccounts = settings.bankAccounts + saved))
+                                    "bKash" -> onSave(settings.copy(bKashAccounts = settings.bKashAccounts + saved))
+                                    "Nagad" -> onSave(settings.copy(nagadAccounts = settings.nagadAccounts + saved))
                                 }
+                                institution = ""; accountName = ""; accountNumber = ""
                             },
-                            enabled = bankName.isNotBlank() && accountName.isNotBlank() && accountNumber.isNotBlank(),
+                            enabled = accountName.isNotBlank() && accountNumber.isNotBlank() && (accountType != "Bank Transfer" || institution.isNotBlank()) &&
+                                when (accountType) {
+                                    "Bank Transfer" -> !settings.bankAccounts.contains(listOf(institution, accountName, accountNumber).joinToString(" | "))
+                                    "bKash" -> !settings.bKashAccounts.contains("$accountName | $accountNumber")
+                                    else -> !settings.nagadAccounts.contains("$accountName | $accountNumber")
+                                },
                             modifier = Modifier.fillMaxWidth()
                         ) { Text("Save Account") }
                     }
                 }
             }
             item { Text("Account Balances", fontWeight = FontWeight.Bold) }
-            items(trackedAccounts) { account ->
+            items(tracked, key = { it.ledgerKey }) { account ->
+                val balance = balanceFor(account)
                 Card(shape = RoundedCornerShape(12.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(account, fontWeight = FontWeight.Medium)
-                        Text("৳ ${String.format("%.2f", accountBalances[account] ?: 0.0)}", fontWeight = FontWeight.Bold, color = AppleBlue)
-                    }
-                }
-            }
-            item { Text("Saved Bank Accounts", fontWeight = FontWeight.Bold) }
-            if (settings.bankAccounts.isEmpty()) {
-                item { Text("No bank accounts saved yet.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            }
-            items(settings.bankAccounts) { account ->
-                Card(shape = RoundedCornerShape(12.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(account, modifier = Modifier.weight(1f), fontWeight = FontWeight.Medium)
-                        IconButton(onClick = { onSave(settings.copy(bankAccounts = settings.bankAccounts - account)) }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete account", tint = MaterialTheme.colorScheme.error)
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(account.title, modifier = Modifier.weight(1f), fontWeight = FontWeight.Medium)
+                            Text("৳ ${String.format("%.2f", balance)}", fontWeight = FontWeight.Bold, color = AppleBlue)
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                withdrawTarget = account
+                                withdrawAmount = ""
+                                withdrawNote = ""
+                                withdrawError = null
+                            },
+                            enabled = balance > 0.0,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Default.Payments, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Withdraw")
                         }
                     }
                 }
             }
-            item { Spacer(modifier = Modifier.height(80.dp)) }
+            item { Text("Saved Accounts", fontWeight = FontWeight.Bold) }
+            items(settings.bankAccounts, key = { "bank:$it" }) { account ->
+                SavedAccountRow(account) { onSave(settings.copy(bankAccounts = settings.bankAccounts - account)) }
+            }
+            items(settings.bKashAccounts, key = { "bkash:$it" }) { account ->
+                SavedAccountRow("bKash • $account") { onSave(settings.copy(bKashAccounts = settings.bKashAccounts - account)) }
+            }
+            items(settings.nagadAccounts, key = { "nagad:$it" }) { account ->
+                SavedAccountRow("Nagad • $account") { onSave(settings.copy(nagadAccounts = settings.nagadAccounts - account)) }
+            }
+            item { Spacer(Modifier.height(80.dp)) }
+        }
+    }
+
+    withdrawTarget?.let { target ->
+        val available = balanceFor(target)
+        AlertDialog(
+            onDismissRequest = { withdrawTarget = null },
+            title = { Text("Withdraw from ${target.title}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Available balance: ৳ ${String.format("%.2f", available)}")
+                    OutlinedTextField(withdrawAmount, { withdrawAmount = it }, label = { Text("Withdraw amount (৳)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+                    OutlinedTextField(withdrawNote, { withdrawNote = it }, label = { Text("Note (optional)") }, singleLine = true)
+                    withdrawError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val amount = withdrawAmount.toDoubleOrNull()
+                    when {
+                        amount == null || amount <= 0.0 -> withdrawError = "Enter a valid withdrawal amount."
+                        amount > available + 0.0001 -> withdrawError = "Withdrawal cannot exceed available balance."
+                        else -> {
+                            onWithdraw(target.ledgerKey, amount, withdrawNote.trim())
+                            withdrawTarget = null
+                        }
+                    }
+                }) { Text("Confirm Withdraw") }
+            },
+            dismissButton = { TextButton(onClick = { withdrawTarget = null }) { Text("Cancel") } }
+        )
+    }
+}
+
+@Composable
+private fun SavedAccountRow(title: String, onDelete: () -> Unit) {
+    Card(shape = RoundedCornerShape(12.dp)) {
+        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(title, modifier = Modifier.weight(1f), fontWeight = FontWeight.Medium)
+            IconButton(onClick = onDelete) {
+                Icon(Icons.Default.Delete, contentDescription = "Delete account", tint = MaterialTheme.colorScheme.error)
+            }
         }
     }
 }
