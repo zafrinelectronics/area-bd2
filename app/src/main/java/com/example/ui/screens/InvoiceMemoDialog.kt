@@ -177,7 +177,7 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = if (isEnglish) "Digital Cash Memo" else "ডিজিটাল ক্যাশ মেমো",
-                            fontSize = 17.sp,
+                            fontSize = 14.45.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -227,26 +227,26 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                             )
                             Text(
                                 text = shopSettings.shopName,
-                                fontSize = 20.sp,
+                                fontSize = 17.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = MaterialTheme.colorScheme.primary,
                                 letterSpacing = 1.sp
                             )
                             Text(
                                 text = shopSettings.shopTagline,
-                                fontSize = 12.sp,
+                                fontSize = 10.2.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
                                 text = "${strings.invoiceNoLabel}: #${sale.invoiceNumber}",
-                                fontSize = 12.sp,
+                                fontSize = 10.2.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.padding(top = 4.dp)
                             )
                             Text(
                                 text = formattedDate,
-                                fontSize = 10.sp,
+                                fontSize = 8.5.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -257,13 +257,13 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
                                 text = strings.customerInfoSection,
-                                fontSize = 11.sp,
+                                fontSize = 9.35.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = AppleBlue
                             )
                             Text(
                                 text = sale.customerName,
-                                fontSize = 14.sp,
+                                fontSize = 11.9.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             Row(
@@ -273,13 +273,13 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                             ) {
                                 Text(
                                     text = "${if (isEnglish) "Phone:" else "মোবাইল:"} ${sale.customerPhone}",
-                                    fontSize = 12.sp,
+                                    fontSize = 10.2.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 if (sale.customerAddress.isNotBlank()) {
                                     Text(
                                         text = "${if (isEnglish) "Address:" else "ঠিকানা:"} ${sale.customerAddress}",
-                                        fontSize = 11.sp,
+                                        fontSize = 9.35.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         textAlign = TextAlign.End,
                                         modifier = Modifier.padding(start = 8.dp)
@@ -294,7 +294,7 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 text = if (isEnglish) "Products (${invoiceItems.size})" else "পণ্য (${invoiceItems.size})",
-                                fontSize = 11.sp,
+                                fontSize = 9.35.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = AppleBlue
                             )
@@ -303,12 +303,12 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                                     modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
                                     verticalArrangement = Arrangement.spacedBy(3.dp)
                                 ) {
-                                    Text("${index + 1}. ${item.productDetails}", fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                    Text("${strings.imeiLabel} ${item.imei}", fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                                    Text("${index + 1}. ${item.productDetails}", fontSize = 11.9.sp, fontWeight = FontWeight.Bold)
+                                    Text("${strings.imeiLabel} ${item.imei}", fontSize = 10.2.sp, fontFamily = FontFamily.Monospace)
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text("${strings.currencySymbol} ${InventoryViewModel.formatAmount(item.salePrice, lang)}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                                        if (item.batteryHealth.isNotBlank()) Text("${strings.batteryLabel} ${item.batteryHealth}", fontSize = 11.sp, color = Color(0xFF10B981))
-                                        if (item.boxCondition.isNotBlank()) Text("${strings.boxLabel} ${item.boxCondition}", fontSize = 11.sp)
+                                        Text("${strings.currencySymbol} ${InventoryViewModel.formatAmount(item.salePrice, lang)}", fontSize = 10.2.sp, fontWeight = FontWeight.SemiBold)
+                                        if (item.batteryHealth.isNotBlank()) Text("${strings.batteryLabel} ${item.batteryHealth}", fontSize = 9.35.sp, color = Color(0xFF10B981))
+                                        if (item.boxCondition.isNotBlank()) Text("${strings.boxLabel} ${item.boxCondition}", fontSize = 9.35.sp)
                                     }
                                 }
                                 if (index < invoiceItems.lastIndex) HorizontalDivider()
@@ -323,10 +323,10 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text(text = strings.totalSalePriceLabel, fontSize = 13.sp)
+                                Text(text = strings.totalSalePriceLabel, fontSize = 11.05.sp)
                                 Text(
                                     text = "${strings.currencySymbol} ${InventoryViewModel.formatAmount(invoiceTotal, lang)}",
-                                    fontSize = 13.sp,
+                                    fontSize = 11.05.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
@@ -334,10 +334,10 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text(text = strings.paidLabel, fontSize = 13.sp)
+                                Text(text = strings.paidLabel, fontSize = 11.05.sp)
                                 Text(
                                     text = "${strings.currencySymbol} ${InventoryViewModel.formatAmount(invoicePaid, lang)}",
-                                    fontSize = 13.sp,
+                                    fontSize = 11.05.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color(0xFF10B981)
                                 )
@@ -349,13 +349,13 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                             ) {
                                 Text(
                                     text = strings.dueLabel,
-                                    fontSize = 13.sp,
+                                    fontSize = 11.05.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (invoiceDue > 0) Color(0xFFD97706) else Color(0xFF10B981)
                                 )
                                 Text(
                                     text = "${strings.currencySymbol} ${InventoryViewModel.formatAmount(invoiceDue, lang)}",
-                                    fontSize = 14.sp,
+                                    fontSize = 11.9.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = if (invoiceDue > 0) Color(0xFFD97706) else Color(0xFF10B981)
                                 )
@@ -365,8 +365,8 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text(text = "${strings.paymentMethodLabel}:", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(text = invoicePaymentMethods, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                                Text(text = "${strings.paymentMethodLabel}:", fontSize = 9.35.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(text = invoicePaymentMethods, fontSize = 9.35.sp, fontWeight = FontWeight.Medium)
                             }
                         }
 
@@ -396,7 +396,7 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                                         )
                                         Text(
                                             text = strings.warrantySection,
-                                            fontSize = 12.sp,
+                                            fontSize = 10.2.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = Color(0xFFA16207)
                                         )
@@ -407,7 +407,7 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                                     ) {
                                         Text(
                                             text = "Verified Warranty",
-                                            fontSize = 9.sp,
+                                            fontSize = 7.65.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = Color(0xFF047857),
                                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -416,9 +416,9 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                                 }
                                 Text(
                                     text = sale.warrantyInfo.ifBlank { shopSettings.fullWarrantyText },
-                                    fontSize = 11.sp,
+                                    fontSize = 9.35.sp,
                                     color = Color(0xFF451A03),
-                                    lineHeight = 16.sp
+                                    lineHeight = 13.6.sp
                                 )
                             }
                         }
@@ -445,7 +445,7 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                                 )
                                 Text(
                                     text = "ক্রেতার স্বাক্ষর",
-                                    fontSize = 10.sp,
+                                    fontSize = 8.5.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -482,7 +482,7 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                                 )
                                 Text(
                                     text = "কর্তৃপক্ষের স্বাক্ষর",
-                                    fontSize = 10.sp,
+                                    fontSize = 8.5.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -492,7 +492,7 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                         // Bottom Center Shop Tagline
                         Text(
                             text = "${shopSettings.shopName} • ${shopSettings.shopTagline}",
-                            fontSize = 10.sp,
+                            fontSize = 8.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
@@ -504,7 +504,7 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                         // Shop Address & Hotline
                         Text(
                             text = "${shopSettings.shopAddress}\nহটলাইন: ${shopSettings.shopPhone}",
-                            fontSize = 9.sp,
+                            fontSize = 7.65.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                             modifier = Modifier
@@ -516,7 +516,7 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                         if (shopSettings.memoFooterNote.isNotBlank()) {
                             Text(
                                 text = shopSettings.memoFooterNote,
-                                fontSize = 9.5.sp,
+                                fontSize = 8.07.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.primary,
                                 textAlign = TextAlign.Center,
@@ -529,7 +529,7 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                         // Disclaimer
                         Text(
                             text = strings.memoDisclaimer,
-                            fontSize = 8.5.sp,
+                            fontSize = 7.22.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                             modifier = Modifier
@@ -558,7 +558,7 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                     ) {
                         Icon(imageVector = Icons.Default.Download, contentDescription = "Download PDF")
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(strings.btnDownloadPdf, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(strings.btnDownloadPdf, fontSize = 11.05.sp, fontWeight = FontWeight.Bold)
                     }
 
                     Button(
@@ -574,7 +574,7 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                     ) {
                         Icon(imageVector = Icons.Default.Print, contentDescription = "Print Invoice")
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(strings.btnPrint, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(strings.btnPrint, fontSize = 11.05.sp, fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -593,7 +593,7 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                     ) {
                         Icon(imageVector = Icons.Default.Share, contentDescription = "Share", modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(strings.btnShareMemo, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(strings.btnShareMemo, fontSize = 10.2.sp, fontWeight = FontWeight.SemiBold)
                     }
 
                     OutlinedButton(
@@ -606,7 +606,7 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                     ) {
                         Icon(imageVector = Icons.Default.Call, contentDescription = "Call", modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(strings.btnCallCustomer, fontSize = 12.sp)
+                        Text(strings.btnCallCustomer, fontSize = 10.2.sp)
                     }
                 }
 
@@ -624,7 +624,7 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                 ) {
                     Icon(imageVector = Icons.Default.Edit, contentDescription = "Edit Memo", modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(strings.btnEditMemo, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(strings.btnEditMemo, fontSize = 10.2.sp, fontWeight = FontWeight.SemiBold)
                 }
 
                 if (invoiceDue > 0) {
@@ -641,7 +641,7 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "${strings.btnCollectDue} (${strings.currencySymbol} ${InventoryViewModel.formatAmount(invoiceDue, lang)})",
-                            fontSize = 13.sp,
+                            fontSize = 11.05.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
