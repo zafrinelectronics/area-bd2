@@ -269,11 +269,6 @@ object PdfInvoiceGenerator {
         paint.textAlign = Paint.Align.RIGHT
         canvas.drawText("৳  ${InventoryViewModel.formatBdt(sale.dueAmount)}", (PAGE_WIDTH - 56).toFloat(), 424f, paint)
 
-        // Row 4: Payment Method
-        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-        paint.color = Color.parseColor("#64748B")
-        paint.textAlign = Paint.Align.LEFT
-        canvas.drawText("পেমেন্ট মেথড: ${sale.paymentMethod}", 56f, 448f, paint)
 
         // Large, bold and wrapped warranty policy so every condition is easy to read.
         val policyLeft = 54f
