@@ -430,7 +430,7 @@ fun DashboardScreen(
         }
 
         // Product Cards
-        val displayedProducts = products.filter { it.status == ProductStatus.IN_STOCK.name }.take(6)
+        val displayedProducts = products.filter { it.status == ProductStatus.IN_STOCK.name }.sortedByDescending { it.createdAt }.take(6)
         if (displayedProducts.isEmpty()) {
             item {
                 Card(
