@@ -50,7 +50,11 @@ fun MultiSaleCheckoutDialog(
     var remarks by remember { mutableStateOf("") }
     var selectedMethods by remember { mutableStateOf(setOf("Cash")) }
     var amounts by remember { mutableStateOf(mapOf("Cash" to initialProduct.targetSalePrice.toString())) }
-    var bankAccount by remember { mutableStateOf(shopSettings.bankAccounts.firstOrNull().orEmpty()) }
+    var accountSelections by remember { mutableStateOf(mapOf(
+        "Bank Transfer" to shopSettings.bankAccounts.firstOrNull().orEmpty(),
+        "bKash" to shopSettings.bKashAccounts.firstOrNull().orEmpty(),
+        "Nagad" to shopSettings.nagadAccounts.firstOrNull().orEmpty()
+    )) }
     var expanded by remember { mutableStateOf(false) }
     var imeiSearch by remember { mutableStateOf("") }
     var showSaleDatePicker by remember { mutableStateOf(false) }
@@ -183,12 +187,19 @@ fun MultiSaleCheckoutDialog(
                         singleLine = true, modifier = Modifier.fillMaxWidth()
                     )
                 }
-                if ("Bank Transfer" in selectedMethods && (amounts["Bank Transfer"]?.toDoubleOrNull() ?: 0.0) > 0) {
-                    Text("Bank account", fontWeight = FontWeight.Medium)
-                    if (shopSettings.bankAccounts.isEmpty()) Text("Add a bank account in Accounts first.", color = MaterialTheme.colorScheme.error)
-                    else FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        shopSettings.bankAccounts.forEach { account ->
-                            FilterChip(selected = bankAccount == account, onClick = { bankAccount = account }, label = { Text(account) })
+                selectedMethods.filter { it in listOf("Bank Transfer", "bKash", "Nagad") }.forEach { method ->
+                    if ((amounts[method]?.toDoubleOrNull() ?: 0.0) > 0.0) {
+                        val savedAccounts = when (method) {
+                            "Bank Transfer" -> shopSettings.bankAccounts
+                            "bKash" -> shopSettings.bKashAccounts
+                            else -> shopSettings.nagadAccounts
+                        }
+                        Text("$method account", fontWeight = FontWeight.Medium)
+                        if (savedAccounts.isEmpty()) Text("Add a $method account in Accounts first.", color = MaterialTheme.colorScheme.error)
+                        else FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            savedAccounts.forEach { account ->
+                                FilterChip(selected = accountSelections[method] == account, onClick = { accountSelections = accountSelections + (method to account) }, label = { Text(account) })
+                            }
                         }
                     }
                 }
@@ -203,14 +214,14 @@ fun MultiSaleCheckoutDialog(
                             selected.isEmpty() -> error = "Select at least one product."
                             finalPrices.values.any { it <= 0.0 } -> error = "Enter a valid sale price for every product."
                             paid < 0.0 || paid > total -> error = "Paid amount cannot exceed the invoice total."
-                            ("Bank Transfer" in selectedMethods && (amounts["Bank Transfer"]?.toDoubleOrNull() ?: 0.0) > 0 && bankAccount.isBlank()) -> error = "Select a bank account for the transfer."
+                            selectedMethods.any { method -> method in listOf("Bank Transfer", "bKash", "Nagad") && (amounts[method]?.toDoubleOrNull() ?: 0.0) > 0.0 && accountSelections[method].isNullOrBlank() } -> error = "Select the account for each selected payment method."
                             else -> {
                                 val breakdown = org.json.JSONArray().apply {
                                     selectedMethods.sorted().forEach { method ->
                                         val amount = amounts[method]?.toDoubleOrNull() ?: 0.0
                                         if (amount > 0) put(org.json.JSONObject().apply {
                                             put("method", method); put("amount", amount)
-                                            put("account", if (method == "Bank Transfer") bankAccount else "")
+                                            put("account", accountSelections[method].orEmpty())
                                         })
                                     }
                                 }.toString()
