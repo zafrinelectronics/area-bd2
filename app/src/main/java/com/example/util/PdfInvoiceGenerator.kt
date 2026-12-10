@@ -66,16 +66,16 @@ object PdfInvoiceGenerator {
         canvas.drawRect(0f, 0f, PAGE_WIDTH.toFloat(), 10f, paint)
         paint.textAlign = Paint.Align.CENTER
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        paint.textSize = 20f
+        paint.textSize = 17f
         paint.color = Color.parseColor("#0F172A")
         canvas.drawText("Invoice Items - #${sale.invoiceNumber}", PAGE_WIDTH / 2f, 58f, paint)
-        paint.textSize = 11f
+        paint.textSize = 9.35f
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
         paint.color = Color.parseColor("#64748B")
         canvas.drawText("Customer: ${sale.customerName}    Phone: ${sale.customerPhone}    Page $continuation", PAGE_WIDTH / 2f, 80f, paint)
         paint.textAlign = Paint.Align.LEFT
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        paint.textSize = 11f
+        paint.textSize = 9.35f
         paint.color = Color.parseColor("#0284C7")
         canvas.drawText("No.", 42f, 116f, paint)
         canvas.drawText("Product / IMEI", 76f, 116f, paint)
@@ -87,13 +87,13 @@ object PdfInvoiceGenerator {
         items.forEachIndexed { index, item ->
             paint.textAlign = Paint.Align.LEFT
             paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            paint.textSize = 10.5f
+            paint.textSize = 8.925f
             paint.color = Color.parseColor("#0F172A")
             canvas.drawText("${(continuation - 1) * 12 + index + 1}.", 42f, y, paint)
             val productLine = item.productDetails.take(58)
             canvas.drawText(productLine, 76f, y, paint)
             paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-            paint.textSize = 9f
+            paint.textSize = 7.65f
             paint.color = Color.parseColor("#475569")
             canvas.drawText("IMEI: ${item.imei}", 76f, y + 15f, paint)
             if (item.batteryHealth.isNotBlank() || item.boxCondition.isNotBlank()) {
@@ -101,7 +101,7 @@ object PdfInvoiceGenerator {
             }
             paint.textAlign = Paint.Align.RIGHT
             paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            paint.textSize = 10.5f
+            paint.textSize = 8.925f
             paint.color = Color.parseColor("#0F172A")
             canvas.drawText("৳ ${InventoryViewModel.formatBdt(item.salePrice)}", (PAGE_WIDTH - 42).toFloat(), y, paint)
             paint.color = Color.parseColor("#E2E8F0")
@@ -110,7 +110,7 @@ object PdfInvoiceGenerator {
         }
         paint.textAlign = Paint.Align.RIGHT
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        paint.textSize = 12f
+        paint.textSize = 10.2f
         paint.color = Color.parseColor("#0F172A")
         canvas.drawText("Invoice Total: ৳ ${InventoryViewModel.formatBdt(sale.salePrice)}", (PAGE_WIDTH - 42).toFloat(), 800f, paint)
     }
@@ -143,18 +143,18 @@ object PdfInvoiceGenerator {
         // Shop Branding Header
         paint.color = Color.parseColor("#0F172A")
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        paint.textSize = 21f
+        paint.textSize = 17.85f
         paint.textAlign = Paint.Align.CENTER
         canvas.drawText(shopSettings.shopName, (PAGE_WIDTH / 2).toFloat(), 82f, paint)
 
         // Tagline
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-        paint.textSize = 10f
+        paint.textSize = 8.5f
         paint.color = Color.parseColor("#475569")
         canvas.drawText(shopSettings.shopTagline, (PAGE_WIDTH / 2).toFloat(), 98f, paint)
 
         // Shop Contact info
-        paint.textSize = 9f
+        paint.textSize = 7.65f
         paint.color = Color.parseColor("#64748B")
         val contactLine = "${shopSettings.shopAddress}  |  মোবাইল: ${shopSettings.shopPhone}"
         canvas.drawText(contactLine, (PAGE_WIDTH / 2).toFloat(), 112f, paint)
@@ -162,7 +162,7 @@ object PdfInvoiceGenerator {
         // Invoice Meta Info (Title badge "ক্যাশ মেমো ও ওয়ারেন্টি কার্ড" removed as requested)
         paint.textAlign = Paint.Align.LEFT
         paint.color = Color.parseColor("#1E293B")
-        paint.textSize = 10.5f
+        paint.textSize = 8.925f
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         canvas.drawText("ইনভয়েস নং: #${sale.invoiceNumber}", 40f, 136f, paint)
 
@@ -192,12 +192,12 @@ object PdfInvoiceGenerator {
         paint.textAlign = Paint.Align.LEFT
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         paint.color = Color.parseColor("#0284C7")
-        paint.textSize = 14f
+        paint.textSize = 11.9f
         canvas.drawText("ক্রেতার তথ্য / Customer Info", 56f, 176f, paint)
 
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
         paint.color = Color.parseColor("#1E293B")
-        paint.textSize = 14f
+        paint.textSize = 11.9f
         canvas.drawText("নাম: ${sale.customerName}", 56f, 202f, paint)
         canvas.drawText("মোবাইল: ${sale.customerPhone}", 56f, 226f, paint)
         if (sale.customerAddress.isNotBlank()) {
@@ -215,17 +215,17 @@ object PdfInvoiceGenerator {
         // Product Details Section (No tinted box behind - clean white background)
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         paint.color = Color.parseColor("#0284C7")
-        paint.textSize = 14f
+        paint.textSize = 11.9f
         canvas.drawText("পণ্যের বিবরণ / Device Details", 56f, 264f, paint)
 
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         paint.color = Color.parseColor("#0F172A")
-        paint.textSize = 14f
+        paint.textSize = 11.9f
         canvas.drawText(sale.productDetails, 56f, 288f, paint)
 
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
         paint.color = Color.parseColor("#334155")
-        paint.textSize = 14f
+        paint.textSize = 11.9f
         canvas.drawText("ডিভাইস (IMEI): ${sale.imei}", 56f, 312f, paint)
 
         val extraSpecs = StringBuilder()
@@ -240,7 +240,7 @@ object PdfInvoiceGenerator {
         canvas.drawLine(56f, 352f, (PAGE_WIDTH - 56).toFloat(), 352f, paint)
 
         // Pricing & Payment Details (No tinted box behind - clean white background)
-        paint.textSize = 14f
+        paint.textSize = 11.9f
 
         // Row 1: Sale Price
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
@@ -297,7 +297,7 @@ object PdfInvoiceGenerator {
         }
 
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        paint.textSize = 11f
+        paint.textSize = 9.35f
         addWrappedPolicy(1, shopSettings.warrantyReplacement)
         addWrappedPolicy(2, shopSettings.warrantyService)
         addWrappedPolicy(3, shopSettings.warrantyExchangeDeduction)
@@ -319,13 +319,13 @@ object PdfInvoiceGenerator {
         paint.style = Paint.Style.FILL
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         paint.color = Color.parseColor("#A16207")
-        paint.textSize = 11f
+        paint.textSize = 9.35f
         paint.textAlign = Paint.Align.LEFT
         canvas.drawText("ওয়ারেন্টি ও গ্যারান্টি নীতিমালা / Warranty Policy", 54f, 491f, paint)
 
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         paint.color = Color.parseColor("#451A03")
-        paint.textSize = 11f
+        paint.textSize = 9.35f
         var policyY = policyStartY
         policyLines.forEach { line ->
             canvas.drawText(line, policyLeft, policyY, paint)
@@ -337,7 +337,7 @@ object PdfInvoiceGenerator {
         if (sale.remarks.isNotBlank()) {
             paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.ITALIC)
             paint.color = Color.parseColor("#78350F")
-            paint.textSize = 11f
+            paint.textSize = 9.35f
             canvas.drawText("বিশেষ নোট: ${sale.remarks}", 40f, noteY, paint)
         }
 
@@ -345,7 +345,7 @@ object PdfInvoiceGenerator {
         val disclaimerY = if (sale.remarks.isNotBlank()) noteY + 18f else policyBoxBottom + 20f
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
         paint.color = Color.parseColor("#64748B")
-        paint.textSize = 8.5f
+        paint.textSize = 7.225f
         canvas.drawText("* বিক্রিত মাল ফেরত নেওয়া হয় না। ওয়ারেন্টির জন্য মূল ক্যাশমেমো সংরক্ষণ বাধ্যতামূলক।", 40f, disclaimerY, paint)
         canvas.drawText("* ${shopSettings.shopName} এর সাথে থাকার জন্য ধন্যবাদ!", 40f, disclaimerY + 14f, paint)
 
@@ -375,7 +375,7 @@ object PdfInvoiceGenerator {
 
         // Equal Signature Labels below the lines
         paint.textAlign = Paint.Align.CENTER
-        paint.textSize = 9.5f
+        paint.textSize = 8.075f
         paint.color = Color.parseColor("#334155")
         val textY = sigLineY + 16f
         val leftCenter = (leftLineStart + leftLineEnd) / 2
@@ -386,7 +386,7 @@ object PdfInvoiceGenerator {
         // Footer brand tagline
         paint.textAlign = Paint.Align.CENTER
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-        paint.textSize = 8.5f
+        paint.textSize = 7.225f
         paint.color = Color.parseColor("#94A3B8")
         canvas.drawText("${shopSettings.shopName} • ${shopSettings.shopTagline}", (PAGE_WIDTH / 2).toFloat(), sigLineY + 46f, paint)
     }
