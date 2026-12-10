@@ -375,7 +375,14 @@ fun SaleItemCard(
     val strings = com.example.ui.LocalAppStrings.current
     val isEnglish = strings.tabDashboard == "Dashboard"
     val lang = if (isEnglish) "EN" else "BN"
-    val dateStr = SimpleDateFormat("dd MMM yyyy, hh:mm a", if (isEnglish) Locale.US else Locale("bn", "BD")).format(Date(sale.soldAt))
+    // Older multi-sale entries stored only the UTC date; rendering that as local time falsely showed 06:00 AM in Bangladesh.
+    val legacyDateOnly = sale.soldAt % 86_400_000L == 0L
+    val dateStr = if (legacyDateOnly) {
+        SimpleDateFormat("dd MMM yyyy", if (isEnglish) Locale.US else Locale("bn", "BD")).format(Date(sale.soldAt)) +
+            if (isEnglish) ", Time not recorded" else ", সময় সংরক্ষিত নেই"
+    } else {
+        SimpleDateFormat("dd MMM yyyy, hh:mm a", if (isEnglish) Locale.US else Locale("bn", "BD")).format(Date(sale.soldAt))
+    }
 
     ElevatedCard(
         modifier = Modifier
