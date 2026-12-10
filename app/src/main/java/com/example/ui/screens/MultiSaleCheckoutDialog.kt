@@ -130,7 +130,19 @@ fun MultiSaleCheckoutDialog(
                     }
                 }
 
-                OutlinedButton(onClick = { showSaleDatePicker = true }, modifier = Modifier.fillMaxWidth()) { Text("Sale date: ${java.text.SimpleDateFormat("dd MMM yyyy", java.util.Locale.getDefault()).format(java.util.Date(saleDateState.selectedDateMillis ?: System.currentTimeMillis()))}") }
+                OutlinedButton(onClick = { showSaleDatePicker = true }, modifier = Modifier.fillMaxWidth()) { Text("Sale date: ${java.text.SimpleDateFormat("dd MMM yyyy", java.util.Locale.getDefault()).format(java.util.Date(saleDateState.selectedDateMillis?.let { selectedDate ->
+                                        val utc = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply { timeInMillis = selectedDate }
+                                        val now = java.util.Calendar.getInstance()
+                                        java.util.Calendar.getInstance().apply {
+                                            set(java.util.Calendar.YEAR, utc.get(java.util.Calendar.YEAR))
+                                            set(java.util.Calendar.MONTH, utc.get(java.util.Calendar.MONTH))
+                                            set(java.util.Calendar.DAY_OF_MONTH, utc.get(java.util.Calendar.DAY_OF_MONTH))
+                                            set(java.util.Calendar.HOUR_OF_DAY, now.get(java.util.Calendar.HOUR_OF_DAY))
+                                            set(java.util.Calendar.MINUTE, now.get(java.util.Calendar.MINUTE))
+                                            set(java.util.Calendar.SECOND, now.get(java.util.Calendar.SECOND))
+                                            set(java.util.Calendar.MILLISECOND, 0)
+                                        }.timeInMillis
+                                    } ?: System.currentTimeMillis()))}") }
                 if (showSaleDatePicker) DatePickerDialog(onDismissRequest = { showSaleDatePicker = false }, confirmButton = { TextButton(onClick = { showSaleDatePicker = false }) { Text("OK") } }, dismissButton = { TextButton(onClick = { showSaleDatePicker = false }) { Text("Cancel") } }) { DatePicker(state = saleDateState) }
                 HorizontalDivider()
                 Text("Customer details", fontWeight = FontWeight.Bold)
