@@ -88,6 +88,8 @@ class SettingsManager(context: Context) {
             supplierPresets = suppliers,
             paymentMethodPresets = payments,
             bankAccounts = loadList("bank_accounts", emptyList()),
+            bKashAccounts = loadList("bkash_accounts", emptyList()),
+            nagadAccounts = loadList("nagad_accounts", emptyList()),
             customExpenseCategories = loadList("custom_expense_categories", emptyList())
         )
     }
@@ -138,6 +140,8 @@ class SettingsManager(context: Context) {
         saveList("presets_models", newSettings.modelPresets)
         saveList("presets_payments", newSettings.paymentMethodPresets)
         saveList("bank_accounts", newSettings.bankAccounts)
+        saveList("bkash_accounts", newSettings.bKashAccounts)
+        saveList("nagad_accounts", newSettings.nagadAccounts)
         saveList("custom_expense_categories", newSettings.customExpenseCategories)
 
         _settings.value = newSettings
