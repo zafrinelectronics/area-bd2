@@ -736,7 +736,7 @@ fun AddExpenseDialog(
                 OutlinedButton(
                     onClick = {
                         val cal = Calendar.getInstance().apply { timeInMillis = selectedDateMillis }
-                        DatePickerDialog(context = androidx.compose.ui.platform.LocalContext.current, { _, year, month, day ->
+                        DatePickerDialog(context, { _, year, month, day ->
                             val picked = Calendar.getInstance().apply {
                                 set(year, month, day, 12, 0, 0)
                                 set(Calendar.MILLISECOND, 0)
