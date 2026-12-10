@@ -1305,7 +1305,8 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
                 val snapshot = getFullBackupJson()
                 GitHubBackupManager.saveAutoBackupSnapshot(getApplication(), snapshot)
                 TelegramBackupScheduler.scheduleDaily(getApplication())
-                _telegramBackupMessage.value = "Telegram backup settings saved. Daily backup is scheduled near midnight."
+                TelegramBackupScheduler.enqueueAfterSuccessfulSync(getApplication())
+                _telegramBackupMessage.value = "Telegram backup settings saved. An initial backup is queued and daily backup is scheduled near midnight."
             } catch (error: Exception) {
                 _telegramBackupMessage.value = error.localizedMessage ?: "Could not save Telegram backup settings."
             }
