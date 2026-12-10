@@ -59,7 +59,11 @@ fun DuePaymentDialog(
     var paymentAmountStr by remember { mutableStateOf(sale.dueAmount.toLong().toString()) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var selectedMethod by remember { mutableStateOf("Cash") }
-    var selectedBankAccount by remember { mutableStateOf(shopSettings.bankAccounts.firstOrNull().orEmpty()) }
+    var selectedAccounts by remember { mutableStateOf(mapOf(
+        "Bank Transfer" to shopSettings.bankAccounts.firstOrNull().orEmpty(),
+        "bKash" to shopSettings.bKashAccounts.firstOrNull().orEmpty(),
+        "Nagad" to shopSettings.nagadAccounts.firstOrNull().orEmpty()
+    )) }
     val paymentMethods = listOf("Cash", "bKash", "Nagad", "Bank Transfer", "Other")
 
     Dialog(onDismissRequest = onDismiss) {
@@ -133,14 +137,19 @@ fun DuePaymentDialog(
                         FilterChip(selected = selectedMethod == method, onClick = { selectedMethod = method }, label = { Text(method) })
                     }
                 }
-                if (selectedMethod == "Bank Transfer") {
-                    Text(if (isEnglish) "Bank account" else "ব্যাংক অ্যাকাউন্ট", fontWeight = FontWeight.Medium)
-                    if (shopSettings.bankAccounts.isEmpty()) {
-                        Text(if (isEnglish) "Add a bank account in Accounts first." else "আগে Accounts থেকে ব্যাংক অ্যাকাউন্ট যোগ করুন।", color = MaterialTheme.colorScheme.error)
+                if (selectedMethod in listOf("Bank Transfer", "bKash", "Nagad")) {
+                    val savedAccounts = when (selectedMethod) {
+                        "Bank Transfer" -> shopSettings.bankAccounts
+                        "bKash" -> shopSettings.bKashAccounts
+                        else -> shopSettings.nagadAccounts
+                    }
+                    Text(if (isEnglish) "$selectedMethod account" else "$selectedMethod অ্যাকাউন্ট", fontWeight = FontWeight.Medium)
+                    if (savedAccounts.isEmpty()) {
+                        Text(if (isEnglish) "Add a $selectedMethod account in Accounts first." else "আগে Accounts থেকে $selectedMethod অ্যাকাউন্ট যোগ করুন।", color = MaterialTheme.colorScheme.error)
                     } else {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            shopSettings.bankAccounts.forEach { account ->
-                                FilterChip(selected = selectedBankAccount == account, onClick = { selectedBankAccount = account }, label = { Text(account) })
+                            savedAccounts.forEach { account ->
+                                FilterChip(selected = selectedAccounts[selectedMethod] == account, onClick = { selectedAccounts = selectedAccounts + (selectedMethod to account) }, label = { Text(account) })
                             }
                         }
                     }
@@ -165,11 +174,11 @@ fun DuePaymentDialog(
                             return@Button
                         }
                         errorMessage = null
-                        if (selectedMethod == "Bank Transfer" && selectedBankAccount.isBlank()) {
-                            errorMessage = if (isEnglish) "Please select a bank account." else "ব্যাংক অ্যাকাউন্ট নির্বাচন করুন।"
+                        if (selectedMethod in listOf("Bank Transfer", "bKash", "Nagad") && selectedAccounts[selectedMethod].isNullOrBlank()) {
+                            errorMessage = if (isEnglish) "Please select the receiving account." else "টাকা গ্রহণের অ্যাকাউন্ট নির্বাচন করুন।"
                             return@Button
                         }
-                        onPaymentConfirmed(amount, selectedMethod, if (selectedMethod == "Bank Transfer") selectedBankAccount else "")
+                        onPaymentConfirmed(amount, selectedMethod, selectedAccounts[selectedMethod].orEmpty())
                     },
                     modifier = Modifier
                         .fillMaxWidth()

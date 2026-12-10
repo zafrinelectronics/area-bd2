@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import android.app.DatePickerDialog
+import java.util.Calendar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -80,9 +82,10 @@ fun ExpenseScreen(
     cashbookMetrics: CashbookMetrics,
     selectedPeriod: String,
     onPeriodSelect: (String) -> Unit,
-    onAddTransaction: (type: String, category: String, amount: Double, note: String, paymentMethod: String) -> Unit,
+    onAddTransaction: (type: String, category: String, amount: Double, note: String, paymentMethod: String, dateMillis: Long) -> Unit,
     onDeleteExpense: (Expense) -> Unit,
     customExpenseCategories: List<String> = emptyList(),
+    supplierNames: List<String> = emptyList(),
     onSaveExpenseCategories: (List<String>) -> Unit = {}
 ) {
     val strings = LocalAppStrings.current
@@ -98,9 +101,10 @@ fun ExpenseScreen(
         AddExpenseDialog(
             initialType = defaultDialogType,
             customExpenseCategories = customExpenseCategories,
+            supplierNames = supplierNames,
             onDismiss = { showAddDialog = false },
-            onConfirm = { type, category, amount, note, paymentMethod ->
-                onAddTransaction(type, category, amount, note, paymentMethod)
+            onConfirm = { type, category, amount, note, paymentMethod, dateMillis ->
+                onAddTransaction(type, category, amount, note, paymentMethod, dateMillis)
                 showAddDialog = false
             }
         )
@@ -647,10 +651,12 @@ fun ExpenseItemCard(
 fun AddExpenseDialog(
     initialType: String,
     customExpenseCategories: List<String> = emptyList(),
+    supplierNames: List<String> = emptyList(),
     onDismiss: () -> Unit,
-    onConfirm: (type: String, category: String, amount: Double, note: String, paymentMethod: String) -> Unit
+    onConfirm: (type: String, category: String, amount: Double, note: String, paymentMethod: String, dateMillis: Long) -> Unit
 ) {
     val strings = LocalAppStrings.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     var selectedType by remember { mutableStateOf(initialType) }
     val isExpense = selectedType == TransactionType.EXPENSE.name || selectedType == TransactionType.LOAN_REPAYMENT.name
     val isLoan = selectedType == TransactionType.LOAN_RECEIVED.name || selectedType == TransactionType.LOAN_REPAYMENT.name
@@ -667,6 +673,12 @@ fun AddExpenseDialog(
     var counterparty by remember { mutableStateOf("") }
     var paymentMethod by remember { mutableStateOf("Cash") }
     var categoryExpanded by remember { mutableStateOf(false) }
+    var supplierExpanded by remember { mutableStateOf(false) }
+    var selectedSupplier by remember { mutableStateOf("") }
+    var selectedDateMillis by remember { mutableStateOf(System.currentTimeMillis()) }
+    val dateFormatter = remember { SimpleDateFormat("dd MMM yyyy", Locale.ENGLISH) }
+    val dateLabel = remember(selectedDateMillis) { dateFormatter.format(Date(selectedDateMillis)) }
+    val isSupplierPayment = selectedType == TransactionType.EXPENSE.name && selectedCategory == "Supplier Payment"
 
     val paymentMethods = listOf("Cash", "বিকাশ (bKash)", "নগদ (Nagad)", "ব্যাংক (Bank)")
 
@@ -720,6 +732,21 @@ fun AddExpenseDialog(
                     }
                 }
 
+                // Transaction date selector
+                OutlinedButton(
+                    onClick = {
+                        val cal = Calendar.getInstance().apply { timeInMillis = selectedDateMillis }
+                        DatePickerDialog(context = androidx.compose.ui.platform.LocalContext.current, { _, year, month, day ->
+                            val picked = Calendar.getInstance().apply {
+                                set(year, month, day, 12, 0, 0)
+                                set(Calendar.MILLISECOND, 0)
+                            }
+                            selectedDateMillis = picked.timeInMillis
+                        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Date: $dateLabel") }
+
                 // Amount Field
                 OutlinedTextField(
                     value = amountText,
@@ -763,6 +790,32 @@ fun AddExpenseDialog(
                             )
                         }
                     }
+                }
+
+                if (isSupplierPayment) {
+                    ExposedDropdownMenuBox(
+                        expanded = supplierExpanded,
+                        onExpandedChange = { supplierExpanded = it }
+                    ) {
+                        OutlinedTextField(
+                            value = selectedSupplier,
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("Supplier Name *") },
+                            placeholder = { Text("Select supplier") },
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = supplierExpanded) },
+                            modifier = Modifier.menuAnchor().fillMaxWidth().testTag("supplier_payment_supplier_dropdown")
+                        )
+                        ExposedDropdownMenu(expanded = supplierExpanded, onDismissRequest = { supplierExpanded = false }) {
+                            supplierNames.forEach { supplier ->
+                                DropdownMenuItem(text = { Text(supplier) }, onClick = {
+                                    selectedSupplier = supplier
+                                    supplierExpanded = false
+                                })
+                            }
+                        }
+                    }
+                    if (supplierNames.isEmpty()) Text("No suppliers found. Add a supplier in Stock first.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
 
                 // Payment Method Chips
@@ -815,11 +868,15 @@ fun AddExpenseDialog(
                     val amount = amountText.toDoubleOrNull() ?: 0.0
                     if (amount > 0) {
                         val category = if (selectedCategory == "অন্যান্য" && customCategory.isNotBlank()) customCategory else selectedCategory
-                        val finalNote = if (isLoan) "Party: ${counterparty.trim()} | ${noteText.trim()}" else noteText
-                        onConfirm(selectedType, category, amount, finalNote, paymentMethod)
+                        val finalNote = when {
+                            isLoan -> "Party: ${counterparty.trim()} | ${noteText.trim()}"
+                            isSupplierPayment -> "Supplier: ${selectedSupplier.trim()} | ${noteText.trim()}"
+                            else -> noteText
+                        }
+                        onConfirm(selectedType, category, amount, finalNote, paymentMethod, selectedDateMillis)
                     }
                 },
-                enabled = (amountText.toDoubleOrNull() ?: 0.0) > 0 && (!isLoan || counterparty.isNotBlank()),
+                enabled = (amountText.toDoubleOrNull() ?: 0.0) > 0 && (!isLoan || counterparty.isNotBlank()) && (!isSupplierPayment || selectedSupplier.isNotBlank()),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (isExpense) Color(0xFFE11D48) else Color(0xFF059669)
                 ),

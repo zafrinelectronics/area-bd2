@@ -38,7 +38,7 @@ fun MultiSaleCheckoutDialog(
         products: List<Product>, prices: Map<Long, Double>,
         customerName: String, customerPhone: String, customerAddress: String,
         paidAmount: Double, paymentMethod: String, warranty: String, remarks: String,
-        paymentBreakdown: String
+        paymentBreakdown: String, soldAt: Long
     ) -> Unit
 ) {
     var selected by remember { mutableStateOf(listOf(initialProduct)) }
@@ -50,8 +50,15 @@ fun MultiSaleCheckoutDialog(
     var remarks by remember { mutableStateOf("") }
     var selectedMethods by remember { mutableStateOf(setOf("Cash")) }
     var amounts by remember { mutableStateOf(mapOf("Cash" to initialProduct.targetSalePrice.toString())) }
-    var bankAccount by remember { mutableStateOf(shopSettings.bankAccounts.firstOrNull().orEmpty()) }
+    var accountSelections by remember { mutableStateOf(mapOf(
+        "Bank Transfer" to shopSettings.bankAccounts.firstOrNull().orEmpty(),
+        "bKash" to shopSettings.bKashAccounts.firstOrNull().orEmpty(),
+        "Nagad" to shopSettings.nagadAccounts.firstOrNull().orEmpty()
+    )) }
     var expanded by remember { mutableStateOf(false) }
+    var imeiSearch by remember { mutableStateOf("") }
+    var showSaleDatePicker by remember { mutableStateOf(false) }
+    val saleDateState = rememberDatePickerState(initialSelectedDateMillis = System.currentTimeMillis())
     var error by remember { mutableStateOf<String?>(null) }
 
     val total = selected.sumOf { prices[it.id]?.toDoubleOrNull() ?: 0.0 }
@@ -103,6 +110,7 @@ fun MultiSaleCheckoutDialog(
                         }
                     }
                 }
+                OutlinedTextField(imeiSearch, { imeiSearch = it.filter(Char::isDigit).take(15); expanded = true }, label = { Text("Search by IMEI") }, placeholder = { Text("Enter IMEI to find an in-stock phone") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
                     OutlinedTextField(
                         value = "Add another in-stock product",
@@ -112,19 +120,34 @@ fun MultiSaleCheckoutDialog(
                         shape = RoundedCornerShape(12.dp)
                     )
                     ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                        availableProducts.filter { p -> selected.none { it.id == p.id } }.forEach { product ->
+                        availableProducts.filter { p -> selected.none { it.id == p.id } && (imeiSearch.isBlank() || p.imei.contains(imeiSearch)) }.forEach { product ->
                             DropdownMenuItem(
                                 text = { Text("${product.company} ${product.model} • ${product.imei}") },
                                 onClick = {
                                     selected = selected + product
                                     prices = prices + (product.id to product.targetSalePrice.toString())
                                     expanded = false
+                                    imeiSearch = ""
                                 }
                             )
                         }
                     }
                 }
 
+                OutlinedButton(onClick = { showSaleDatePicker = true }, modifier = Modifier.fillMaxWidth()) { Text("Sale date: ${java.text.SimpleDateFormat("dd MMM yyyy", java.util.Locale.getDefault()).format(java.util.Date(saleDateState.selectedDateMillis?.let { selectedDate ->
+                                        val utc = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply { timeInMillis = selectedDate }
+                                        val now = java.util.Calendar.getInstance()
+                                        java.util.Calendar.getInstance().apply {
+                                            set(java.util.Calendar.YEAR, utc.get(java.util.Calendar.YEAR))
+                                            set(java.util.Calendar.MONTH, utc.get(java.util.Calendar.MONTH))
+                                            set(java.util.Calendar.DAY_OF_MONTH, utc.get(java.util.Calendar.DAY_OF_MONTH))
+                                            set(java.util.Calendar.HOUR_OF_DAY, now.get(java.util.Calendar.HOUR_OF_DAY))
+                                            set(java.util.Calendar.MINUTE, now.get(java.util.Calendar.MINUTE))
+                                            set(java.util.Calendar.SECOND, now.get(java.util.Calendar.SECOND))
+                                            set(java.util.Calendar.MILLISECOND, 0)
+                                        }.timeInMillis
+                                    } ?: System.currentTimeMillis()))}") }
+                if (showSaleDatePicker) DatePickerDialog(onDismissRequest = { showSaleDatePicker = false }, confirmButton = { TextButton(onClick = { showSaleDatePicker = false }) { Text("OK") } }, dismissButton = { TextButton(onClick = { showSaleDatePicker = false }) { Text("Cancel") } }) { DatePicker(state = saleDateState) }
                 HorizontalDivider()
                 Text("Customer details", fontWeight = FontWeight.Bold)
                 OutlinedTextField(customerName, { customerName = it }, label = { Text("Customer name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -164,12 +187,19 @@ fun MultiSaleCheckoutDialog(
                         singleLine = true, modifier = Modifier.fillMaxWidth()
                     )
                 }
-                if ("Bank Transfer" in selectedMethods && (amounts["Bank Transfer"]?.toDoubleOrNull() ?: 0.0) > 0) {
-                    Text("Bank account", fontWeight = FontWeight.Medium)
-                    if (shopSettings.bankAccounts.isEmpty()) Text("Add a bank account in Accounts first.", color = MaterialTheme.colorScheme.error)
-                    else FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        shopSettings.bankAccounts.forEach { account ->
-                            FilterChip(selected = bankAccount == account, onClick = { bankAccount = account }, label = { Text(account) })
+                selectedMethods.filter { it in listOf("Bank Transfer", "bKash", "Nagad") }.forEach { method ->
+                    if ((amounts[method]?.toDoubleOrNull() ?: 0.0) > 0.0) {
+                        val savedAccounts = when (method) {
+                            "Bank Transfer" -> shopSettings.bankAccounts
+                            "bKash" -> shopSettings.bKashAccounts
+                            else -> shopSettings.nagadAccounts
+                        }
+                        Text("$method account", fontWeight = FontWeight.Medium)
+                        if (savedAccounts.isEmpty()) Text("Add a $method account in Accounts first.", color = MaterialTheme.colorScheme.error)
+                        else FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            savedAccounts.forEach { account ->
+                                FilterChip(selected = accountSelections[method] == account, onClick = { accountSelections = accountSelections + (method to account) }, label = { Text(account) })
+                            }
                         }
                     }
                 }
@@ -184,14 +214,14 @@ fun MultiSaleCheckoutDialog(
                             selected.isEmpty() -> error = "Select at least one product."
                             finalPrices.values.any { it <= 0.0 } -> error = "Enter a valid sale price for every product."
                             paid < 0.0 || paid > total -> error = "Paid amount cannot exceed the invoice total."
-                            ("Bank Transfer" in selectedMethods && (amounts["Bank Transfer"]?.toDoubleOrNull() ?: 0.0) > 0 && bankAccount.isBlank()) -> error = "Select a bank account for the transfer."
+                            selectedMethods.any { method -> method in listOf("Bank Transfer", "bKash", "Nagad") && (amounts[method]?.toDoubleOrNull() ?: 0.0) > 0.0 && accountSelections[method].isNullOrBlank() } -> error = "Select the account for each selected payment method."
                             else -> {
                                 val breakdown = org.json.JSONArray().apply {
                                     selectedMethods.sorted().forEach { method ->
                                         val amount = amounts[method]?.toDoubleOrNull() ?: 0.0
                                         if (amount > 0) put(org.json.JSONObject().apply {
                                             put("method", method); put("amount", amount)
-                                            put("account", if (method == "Bank Transfer") bankAccount else "")
+                                            put("account", accountSelections[method].orEmpty())
                                         })
                                     }
                                 }.toString()
@@ -199,7 +229,7 @@ fun MultiSaleCheckoutDialog(
                                     error = "Check payment amounts."
                                 } else {
                                     error = null
-                                    onConfirmSale(selected, finalPrices, customerName.ifBlank { "Walk-in Customer" }, customerPhone.ifBlank { "N/A" }, customerAddress, paid, selectedMethods.sorted().joinToString(" + "), warranty, remarks, breakdown)
+                                    onConfirmSale(selected, finalPrices, customerName.ifBlank { "Walk-in Customer" }, customerPhone.ifBlank { "N/A" }, customerAddress, paid, selectedMethods.sorted().joinToString(" + "), warranty, remarks, breakdown, saleDateState.selectedDateMillis ?: System.currentTimeMillis())
                                 }
                             }
                         }

@@ -34,6 +34,8 @@ data class ShopSettings(
     val supplierPresets: List<String> = listOf("Dubai Stock", "USA LL/A", "Singapore ZP/A", "Japan J/A", "Local Dealer", "Customer Exchange"),
     val paymentMethodPresets: List<String> = listOf("ক্যাশ (Cash)", "বিকাশ (bKash)", "নগদ (Nagad)", "ব্যাংক কার্ড", "ক্যাশ + বিকাশ", "Bank Transfer"),
     val bankAccounts: List<String> = emptyList(),
+    val bKashAccounts: List<String> = emptyList(),
+    val nagadAccounts: List<String> = emptyList(),
     val customExpenseCategories: List<String> = emptyList()
 ) {
     val fullWarrantyText: String

@@ -742,7 +742,8 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
         notes: String,
         productType: String,
         purchasePaymentStatus: String = "Paid",
-        purchasePaidAmount: Double = purchasePrice
+        purchasePaidAmount: Double = purchasePrice,
+        stockAddedAt: Long = System.currentTimeMillis()
     ) {
         viewModelScope.launch {
             val current = _editingProduct.value
@@ -771,7 +772,8 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
                     notes = notes.trim(),
                     productType = productType,
                     purchasePaymentStatus = purchasePaymentStatus,
-                    purchasePaidAmount = purchasePaidAmount.coerceIn(0.0, purchasePrice)
+                    purchasePaidAmount = purchasePaidAmount.coerceIn(0.0, purchasePrice),
+                    createdAt = stockAddedAt
                 )
                 repository.updateProduct(updated)
                 triggerAutoCloudBackup()
@@ -792,7 +794,8 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
                     status = ProductStatus.IN_STOCK.name,
                     productType = productType,
                     purchasePaymentStatus = purchasePaymentStatus,
-                    purchasePaidAmount = purchasePaidAmount.coerceIn(0.0, purchasePrice)
+                    purchasePaidAmount = purchasePaidAmount.coerceIn(0.0, purchasePrice),
+                    createdAt = stockAddedAt
                 )
                 repository.addProduct(newProduct)
                 if (purchasePaidAmount > 0.0) {
@@ -802,6 +805,7 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
                         amount = purchasePaidAmount.coerceAtMost(purchasePrice),
                         note = "Supplier: ${supplier.trim()} | ${model.trim()} / ${cleanImei}",
                         paymentMethod = "Cash",
+                        dateMillis = stockAddedAt,
                         referenceId = "STOCK_PURCHASE_${System.currentTimeMillis()}"
                     ))
                 }
@@ -828,7 +832,8 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
         notes: String,
         productType: String,
         purchasePaymentStatus: String = "Paid",
-        purchasePaidAmount: Double = purchasePrice
+        purchasePaidAmount: Double = purchasePrice,
+        stockAddedAt: Long = System.currentTimeMillis()
     ) {
         viewModelScope.launch {
             val cleanImeis = imeis.map { it.trim() }
@@ -863,7 +868,8 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
                     status = ProductStatus.IN_STOCK.name,
                     productType = productType,
                     purchasePaymentStatus = purchasePaymentStatus,
-                    purchasePaidAmount = purchasePaidAmount.coerceIn(0.0, purchasePrice)
+                    purchasePaidAmount = purchasePaidAmount.coerceIn(0.0, purchasePrice),
+                    createdAt = stockAddedAt
                 )
             }
             repository.addProducts(products)
@@ -875,6 +881,7 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
                     amount = totalPaidNow,
                     note = "Supplier: ${supplier.trim()} | ${model.trim()} batch purchase (${products.size} pcs)",
                     paymentMethod = "Cash",
+                    dateMillis = stockAddedAt,
                     referenceId = "STOCK_PURCHASE_${System.currentTimeMillis()}"
                 ))
             }
@@ -976,7 +983,8 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
         paymentMethod: String,
         warrantyInfo: String,
         remarks: String,
-        paymentBreakdown: String
+        paymentBreakdown: String,
+        soldAt: Long = System.currentTimeMillis()
     ) {
         if (products.isEmpty()) return
         viewModelScope.launch {
@@ -991,7 +999,8 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
                     paymentMethod = paymentMethod,
                     warrantyInfo = warrantyInfo,
                     remarks = remarks,
-                    paymentBreakdown = paymentBreakdown
+                    paymentBreakdown = paymentBreakdown,
+                    soldAt = soldAt
                 )
                 _productToSell.value = null
                 val firstSale = recorded.first()

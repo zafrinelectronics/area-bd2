@@ -349,7 +349,7 @@ fun MainAppContent(viewModel: InventoryViewModel) {
                 availableProducts = allProducts.filter { it.status == ProductStatus.IN_STOCK.name },
                 shopSettings = shopSettings,
                 onDismiss = { viewModel.closeSaleCheckout() },
-                onConfirmSale = { products, prices, name, phone, address, paidAmount, paymentMethod, warranty, remarks, paymentBreakdown ->
+                onConfirmSale = { products, prices, name, phone, address, paidAmount, paymentMethod, warranty, remarks, paymentBreakdown, soldAt ->
                     viewModel.completeMultiSale(
                         products = products,
                         salePrices = prices,
@@ -360,7 +360,8 @@ fun MainAppContent(viewModel: InventoryViewModel) {
                         paymentMethod = paymentMethod,
                         warrantyInfo = warranty,
                         remarks = remarks,
-                        paymentBreakdown = paymentBreakdown
+                        paymentBreakdown = paymentBreakdown,
+                        soldAt = soldAt
                     )
                 }
             )
@@ -450,7 +451,7 @@ fun MainAppContent(viewModel: InventoryViewModel) {
                 initialBatchMode = isBatchMode,
                 shopSettings = shopSettings,
                 onUpdateShopSettings = { viewModel.updateShopSettings(it) },
-                onSave = { company, model, variant, color, battery, box, supplier, purchasePrice, targetPrice, imei, notes, productType, purchasePaymentStatus, purchasePaidAmount ->
+                onSave = { company, model, variant, color, battery, box, supplier, purchasePrice, targetPrice, imei, notes, productType, purchasePaymentStatus, purchasePaidAmount, stockAddedAt ->
                     viewModel.saveProduct(
                         company = company,
                         model = model,
@@ -465,10 +466,11 @@ fun MainAppContent(viewModel: InventoryViewModel) {
                         notes = notes,
                         productType = productType,
                         purchasePaymentStatus = purchasePaymentStatus,
-                        purchasePaidAmount = purchasePaidAmount
+                        purchasePaidAmount = purchasePaidAmount,
+                        stockAddedAt = stockAddedAt
                     )
                 },
-                onSaveBatch = { company, model, variant, color, battery, box, supplier, purchasePrice, targetPrice, imeis, notes, productType, purchasePaymentStatus, purchasePaidAmount ->
+                onSaveBatch = { company, model, variant, color, battery, box, supplier, purchasePrice, targetPrice, imeis, notes, productType, purchasePaymentStatus, purchasePaidAmount, stockAddedAt ->
                     viewModel.saveBatchProducts(
                         company = company,
                         model = model,
@@ -483,7 +485,8 @@ fun MainAppContent(viewModel: InventoryViewModel) {
                         notes = notes,
                         productType = productType,
                         purchasePaymentStatus = purchasePaymentStatus,
-                        purchasePaidAmount = purchasePaidAmount
+                        purchasePaidAmount = purchasePaidAmount,
+                        stockAddedAt = stockAddedAt
                     )
                 },
                 onBack = { viewModel.closeAddEdit() }
@@ -710,11 +713,12 @@ fun MainAppContent(viewModel: InventoryViewModel) {
                         cashbookMetrics = cashbookMetrics,
                         selectedPeriod = expenseFilterPeriod,
                         onPeriodSelect = { viewModel.setExpenseFilterPeriod(it) },
-                        onAddTransaction = { type, cat, amt, note, method ->
-                            viewModel.addExpense(type, cat, amt, note, method)
+                        onAddTransaction = { type, cat, amt, note, method, dateMillis ->
+                            viewModel.addExpense(type, cat, amt, note, method, dateMillis)
                         },
                         onDeleteExpense = { viewModel.deleteExpense(it) },
                         customExpenseCategories = shopSettings.customExpenseCategories,
+                        supplierNames = allProducts.map { it.supplier.trim() }.filter { it.isNotBlank() }.distinct().sorted(),
                         onSaveExpenseCategories = { categories -> viewModel.updateShopSettings(shopSettings.copy(customExpenseCategories = categories)) }
                     )
                     AppTab.EMPLOYEES -> EmployeeScreen(
@@ -758,7 +762,25 @@ fun MainAppContent(viewModel: InventoryViewModel) {
                     AppTab.ACCOUNTS -> AccountsScreen(
                         settings = shopSettings,
                         expenses = allExpenses,
-                        onSave = { viewModel.updateShopSettings(it) }
+                        onSave = { viewModel.updateShopSettings(it) },
+                        onWithdraw = { accountKey, amount, note ->
+                            viewModel.addExpense(
+                                type = com.example.data.model.TransactionType.EXPENSE.name,
+                                category = "Account Withdrawal",
+                                amount = amount,
+                                note = note.ifBlank { "Withdrawn from account" },
+                                paymentMethod = accountKey
+                            )
+                            if (accountKey != "Cash") {
+                                viewModel.addExpense(
+                                    type = com.example.data.model.TransactionType.INCOME.name,
+                                    category = "Cash Transfer In",
+                                    amount = amount,
+                                    note = "Cash received from $accountKey",
+                                    paymentMethod = "Cash"
+                                )
+                            }
+                        }
                     )
                     AppTab.MORE -> MoreScreen(
                         onNavigate = { viewModel.setTab(it) },
