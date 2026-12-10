@@ -88,8 +88,6 @@ fun InvoiceMemoDialog(
     val invoiceTotal = invoiceItems.sumOf { it.salePrice }
     val invoicePaid = invoiceItems.sumOf { it.paidAmount }
     val invoiceDue = invoiceItems.sumOf { it.dueAmount }
-    val invoicePaymentMethods = invoiceItems.map { it.paymentMethod }.filter { it.isNotBlank() }.distinct().joinToString(" + ")
-
     fun shareInvoiceText() {
         val invoiceText = """
 ══════════════════════════════
@@ -111,7 +109,6 @@ ${invoiceItems.mapIndexed { index, item -> "${index + 1}. ${item.productDetails}
 ${strings.totalSalePriceLabel} ${strings.currencySymbol} ${InventoryViewModel.formatAmount(invoiceTotal, lang)}
 ${strings.paidLabel} ${strings.currencySymbol} ${InventoryViewModel.formatAmount(invoicePaid, lang)}
 ${strings.dueLabel} ${strings.currencySymbol} ${InventoryViewModel.formatAmount(invoiceDue, lang)}
-${strings.paymentMethodLabel}: $invoicePaymentMethods
 
 [${strings.warrantySection}]
 ${sale.warrantyInfo}
@@ -359,16 +356,7 @@ ${shopSettings.shopName} • ${shopSettings.shopPhone}
                                     fontWeight = FontWeight.ExtraBold,
                                     color = if (invoiceDue > 0) Color(0xFFD97706) else Color(0xFF10B981)
                                 )
-                            }
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(text = "${strings.paymentMethodLabel}:", fontSize = 9.35.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(text = invoicePaymentMethods, fontSize = 9.35.sp, fontWeight = FontWeight.Medium)
-                            }
-                        }
+                            }}
 
                         // Warranty Policy Box (Light yellow box as requested)
                         Box(
