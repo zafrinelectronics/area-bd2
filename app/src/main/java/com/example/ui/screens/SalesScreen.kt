@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -87,6 +89,7 @@ fun SalesScreen(
     var showOnlyDue by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
     var selectedSaleDate by remember { mutableStateOf<Long?>(null) }
+    var selectedSaleMonth by remember { mutableStateOf(SimpleDateFormat("yyyy-MM", Locale.US).format(Date())) }
     val saleDatePickerState = rememberDatePickerState()
 
     val invoiceSales = sales.groupBy { it.invoiceNumber }.values.map { rows ->
@@ -102,6 +105,9 @@ fun SalesScreen(
         )
     }.sortedByDescending { it.soldAt }
 
+    val monthFilteredSales = if (selectedSaleMonth == null) invoiceSales else invoiceSales.filter { SimpleDateFormat("yyyy-MM", Locale.US).format(Date(it.soldAt)) == selectedSaleMonth }
+    val monthFilteredRows = if (selectedSaleMonth == null) sales else sales.filter { SimpleDateFormat("yyyy-MM", Locale.US).format(Date(it.soldAt)) == selectedSaleMonth }
+
     val selectedDayRange = selectedSaleDate?.let { millis ->
         val utcDate = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply { timeInMillis = millis }
         val start = java.util.Calendar.getInstance().apply {
@@ -112,8 +118,8 @@ fun SalesScreen(
         }
         start.timeInMillis..(start.timeInMillis + 24L * 60L * 60L * 1000L - 1L)
     }
-    val dateFilteredSales = if (selectedDayRange == null) invoiceSales else invoiceSales.filter { it.soldAt in selectedDayRange }
-    val dateFilteredRows = if (selectedDayRange == null) sales else sales.filter { it.soldAt in selectedDayRange }
+    val dateFilteredSales = (if (selectedDayRange == null) monthFilteredSales else monthFilteredSales.filter { it.soldAt in selectedDayRange })
+    val dateFilteredRows = if (selectedDayRange == null) monthFilteredRows else monthFilteredRows.filter { it.soldAt in selectedDayRange }
 
     val filteredSales = dateFilteredSales.filter { invoice ->
         val rows = sales.filter { it.invoiceNumber == invoice.invoiceNumber }
@@ -163,6 +169,38 @@ fun SalesScreen(
                     unfocusedContainerColor = MaterialTheme.colorScheme.surface
                 )
             )
+        }
+
+        // Month-wise sales filter
+        item {
+            val availableMonths = invoiceSales.map { SimpleDateFormat("yyyy-MM", Locale.US).format(Date(it.soldAt)) }.distinct().sortedDescending()
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(if (isEnglish) "Sales by month" else "মাস অনুযায়ী বিক্রি", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = selectedSaleMonth == null,
+                        onClick = { selectedSaleMonth = null; selectedSaleDate = null },
+                        label = { Text(if (isEnglish) "All months" else "সব মাস", fontSize = 12.sp) }
+                    )
+                    availableMonths.forEach { monthKey ->
+                        val monthDate = SimpleDateFormat("yyyy-MM", Locale.US).parse(monthKey)
+                        val monthLabel = monthDate?.let { SimpleDateFormat("MMMM yyyy", if (isEnglish) Locale.US else Locale("bn", "BD")).format(it) } ?: monthKey
+                        FilterChip(
+                            selected = selectedSaleMonth == monthKey,
+                            onClick = { selectedSaleMonth = monthKey; selectedSaleDate = null },
+                            label = { Text(monthLabel, fontSize = 12.sp) }
+                        )
+                    }
+                }
+                Text(
+                    text = if (isEnglish) "${dateFilteredSales.size} invoices in selected month" else "নির্বাচিত মাসে ${dateFilteredSales.size}টি ইনভয়েস",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
 
         // Date filter
