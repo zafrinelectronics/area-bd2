@@ -770,13 +770,15 @@ fun MainAppContent(viewModel: InventoryViewModel) {
                                 note = note.ifBlank { "Withdrawn from account" },
                                 paymentMethod = accountKey
                             )
-                            viewModel.addExpense(
-                                type = com.example.data.model.TransactionType.INCOME.name,
-                                category = "Cash Transfer In",
-                                amount = amount,
-                                note = "Cash received from $accountKey",
-                                paymentMethod = "Cash"
-                            )
+                            if (accountKey != "Cash") {
+                                viewModel.addExpense(
+                                    type = com.example.data.model.TransactionType.INCOME.name,
+                                    category = "Cash Transfer In",
+                                    amount = amount,
+                                    note = "Cash received from $accountKey",
+                                    paymentMethod = "Cash"
+                                )
+                            }
                         }
                     )
                     AppTab.MORE -> MoreScreen(
