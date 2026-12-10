@@ -713,11 +713,12 @@ fun MainAppContent(viewModel: InventoryViewModel) {
                         cashbookMetrics = cashbookMetrics,
                         selectedPeriod = expenseFilterPeriod,
                         onPeriodSelect = { viewModel.setExpenseFilterPeriod(it) },
-                        onAddTransaction = { type, cat, amt, note, method ->
-                            viewModel.addExpense(type, cat, amt, note, method)
+                        onAddTransaction = { type, cat, amt, note, method, dateMillis ->
+                            viewModel.addExpense(type, cat, amt, note, method, dateMillis)
                         },
                         onDeleteExpense = { viewModel.deleteExpense(it) },
                         customExpenseCategories = shopSettings.customExpenseCategories,
+                        supplierNames = allProducts.map { it.supplier.trim() }.filter { it.isNotBlank() }.distinct().sorted(),
                         onSaveExpenseCategories = { categories -> viewModel.updateShopSettings(shopSettings.copy(customExpenseCategories = categories)) }
                     )
                     AppTab.EMPLOYEES -> EmployeeScreen(
