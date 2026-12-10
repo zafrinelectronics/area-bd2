@@ -31,6 +31,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -79,6 +83,9 @@ fun SalesScreen(
 
     var searchQuery by remember { mutableStateOf("") }
     var showOnlyDue by remember { mutableStateOf(false) }
+    var showDatePicker by remember { mutableStateOf(false) }
+    var selectedSaleDate by remember { mutableStateOf<Long?>(null) }
+    val saleDatePickerState = rememberDatePickerState()
 
     val invoiceSales = sales.groupBy { it.invoiceNumber }.values.map { rows ->
         val first = rows.minByOrNull { it.id }!!
@@ -93,7 +100,20 @@ fun SalesScreen(
         )
     }.sortedByDescending { it.soldAt }
 
-    val filteredSales = invoiceSales.filter { invoice ->
+    val selectedDayRange = selectedSaleDate?.let { millis ->
+        val utcDate = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply { timeInMillis = millis }
+        val start = java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.YEAR, utcDate.get(java.util.Calendar.YEAR))
+            set(java.util.Calendar.MONTH, utcDate.get(java.util.Calendar.MONTH))
+            set(java.util.Calendar.DAY_OF_MONTH, utcDate.get(java.util.Calendar.DAY_OF_MONTH))
+            set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+        }
+        start.timeInMillis..(start.timeInMillis + 24L * 60L * 60L * 1000L - 1L)
+    }
+    val dateFilteredSales = if (selectedDayRange == null) invoiceSales else invoiceSales.filter { it.soldAt in selectedDayRange }
+    val dateFilteredRows = if (selectedDayRange == null) sales else sales.filter { it.soldAt in selectedDayRange }
+
+    val filteredSales = dateFilteredSales.filter { invoice ->
         val rows = sales.filter { it.invoiceNumber == invoice.invoiceNumber }
         val matchesQuery = searchQuery.isBlank() ||
             invoice.customerName.contains(searchQuery, ignoreCase = true) ||
@@ -104,9 +124,9 @@ fun SalesScreen(
         matchesQuery && matchesDue
     }
 
-    val totalSalesCount = invoiceSales.size
-    val totalRevenue = sales.sumOf { it.salePrice }
-    val totalDue = sales.sumOf { it.dueAmount }
+    val totalSalesCount = dateFilteredSales.size
+    val totalRevenue = dateFilteredRows.sumOf { it.salePrice }
+    val totalDue = dateFilteredRows.sumOf { it.dueAmount }
 
     LazyColumn(
         modifier = Modifier
@@ -143,6 +163,43 @@ fun SalesScreen(
             )
         }
 
+        // Date filter
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedButton(onClick = { showDatePicker = true }, modifier = Modifier.weight(1f)) {
+                    Text(
+                        selectedSaleDate?.let { SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date(it)) }
+                            ?: if (isEnglish) "Select sale date" else "বিক্রির তারিখ বাছাই",
+                        fontSize = 12.sp
+                    )
+                }
+                if (selectedSaleDate != null) {
+                    OutlinedButton(onClick = { selectedSaleDate = null }) {
+                        Icon(Icons.Default.Clear, contentDescription = "Clear date")
+                        Text(if (isEnglish) "All dates" else "সব তারিখ", fontSize = 11.sp)
+                    }
+                }
+            }
+            if (showDatePicker) {
+                DatePickerDialog(
+                    onDismissRequest = { showDatePicker = false },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            selectedSaleDate = saleDatePickerState.selectedDateMillis
+                            showDatePicker = false
+                        }) { Text(if (isEnglish) "Apply" else "প্রয়োগ") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showDatePicker = false }) { Text(if (isEnglish) "Cancel" else "বাতিল") }
+                    }
+                ) { DatePicker(state = saleDatePickerState) }
+            }
+        }
+
         // Filter and Financial summary
         item {
             Row(
@@ -166,7 +223,7 @@ fun SalesScreen(
                         onClick = { showOnlyDue = true },
                         label = {
                             Text(
-                                "${if (isEnglish) "Due Invoices" else "বকেয়া বিক্রি"} (${invoiceSales.count { it.dueAmount > 0 }})",
+                                "${if (isEnglish) "Due Invoices" else "বকেয়া বিক্রি"} (${dateFilteredSales.count { it.dueAmount > 0 }})",
                                 fontSize = 12.sp
                             )
                         },
