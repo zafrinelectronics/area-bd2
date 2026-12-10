@@ -91,7 +91,9 @@ fun CustomersScreen(sales: List<Sale>) {
 fun SuppliersScreen(
     products: List<Product>,
     expenses: List<com.example.data.model.Expense> = emptyList(),
-    onAddPayment: (supplier: String, amount: Double, paymentMethod: String, note: String) -> Unit = { _, _, _, _ -> }
+    onAddPayment: (supplier: String, amount: Double, paymentMethod: String, note: String) -> Unit = { _, _, _, _ -> },
+    onRenameSupplier: (oldName: String, newName: String) -> Unit = { _, _ -> },
+    onDeleteSupplier: (name: String) -> Unit = {}
 ) {
     val suppliers = products.filter { it.supplier.isNotBlank() }
         .groupBy { it.supplier.trim() }.toList().sortedBy { it.first.lowercase() }
@@ -99,6 +101,9 @@ fun SuppliersScreen(
     var amountText by remember { mutableStateOf("") }
     var noteText by remember { mutableStateOf("") }
     var paymentMethod by remember { mutableStateOf("Cash") }
+    var editingSupplier by remember { mutableStateOf<String?>(null) }
+    var supplierNameInput by remember { mutableStateOf("") }
+    var deletingSupplier by remember { mutableStateOf<String?>(null) }
 
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Supplier Bills & Payables", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -115,7 +120,7 @@ fun SuppliersScreen(
                 val due = (billTotal - paidAtPurchase - additionalPayments).coerceAtLeast(0.0)
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text(name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium); Row { TextButton(onClick = { editingSupplier = name; supplierNameInput = name }) { Text("Edit") }; TextButton(onClick = { deletingSupplier = name }) { Text("Delete") } } }
                         Text("পণ্যের সংখ্যা: ${items.size}")
                         Text("মোট বিল: ${taka(billTotal)}")
                         Text("স্টক যোগের সময় পরিশোধ: ${taka(paidAtPurchase)}")
@@ -133,6 +138,8 @@ fun SuppliersScreen(
             }
         }
     }
+    editingSupplier?.let { oldName -> AlertDialog(onDismissRequest = { editingSupplier = null }, title = { Text("Edit Supplier") }, text = { OutlinedTextField(value = supplierNameInput, onValueChange = { supplierNameInput = it }, label = { Text("Supplier Name") }, singleLine = true) }, confirmButton = { TextButton(onClick = { val newName = supplierNameInput.trim(); if (newName.isNotBlank() && !newName.equals(oldName, true)) onRenameSupplier(oldName, newName); editingSupplier = null }, enabled = supplierNameInput.trim().isNotBlank()) { Text("Save") } }, dismissButton = { TextButton(onClick = { editingSupplier = null }) { Text("Cancel") } }) }
+    deletingSupplier?.let { name -> AlertDialog(onDismissRequest = { deletingSupplier = null }, title = { Text("Delete Supplier?") }, text = { Text("Remove '$name' from linked stock items? Product records will remain in Stock.") }, confirmButton = { TextButton(onClick = { onDeleteSupplier(name); deletingSupplier = null }) { Text("Delete") } }, dismissButton = { TextButton(onClick = { deletingSupplier = null }) { Text("Cancel") } }) }
     paymentSupplier?.let { supplier ->
         val supplierItems = suppliers.firstOrNull { it.first == supplier }?.second.orEmpty()
         val supplierBill = supplierItems.sumOf { it.purchasePrice }
