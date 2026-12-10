@@ -27,6 +27,23 @@ import com.example.data.model.ShopSettings
 import com.example.ui.theme.AppleBlue
 import com.example.viewmodel.InventoryViewModel
 
+private fun saleTimestampForSelectedDate(selectedDateMillis: Long?): Long {
+    if (selectedDateMillis == null) return System.currentTimeMillis()
+    val selectedUtcDate = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply {
+        timeInMillis = selectedDateMillis
+    }
+    val currentLocalTime = java.util.Calendar.getInstance()
+    return java.util.Calendar.getInstance().apply {
+        set(java.util.Calendar.YEAR, selectedUtcDate.get(java.util.Calendar.YEAR))
+        set(java.util.Calendar.MONTH, selectedUtcDate.get(java.util.Calendar.MONTH))
+        set(java.util.Calendar.DAY_OF_MONTH, selectedUtcDate.get(java.util.Calendar.DAY_OF_MONTH))
+        set(java.util.Calendar.HOUR_OF_DAY, currentLocalTime.get(java.util.Calendar.HOUR_OF_DAY))
+        set(java.util.Calendar.MINUTE, currentLocalTime.get(java.util.Calendar.MINUTE))
+        set(java.util.Calendar.SECOND, currentLocalTime.get(java.util.Calendar.SECOND))
+        set(java.util.Calendar.MILLISECOND, 0)
+    }.timeInMillis
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun MultiSaleCheckoutDialog(
@@ -229,7 +246,7 @@ fun MultiSaleCheckoutDialog(
                                     error = "Check payment amounts."
                                 } else {
                                     error = null
-                                    onConfirmSale(selected, finalPrices, customerName.ifBlank { "Walk-in Customer" }, customerPhone.ifBlank { "N/A" }, customerAddress, paid, selectedMethods.sorted().joinToString(" + "), warranty, remarks, breakdown, saleDateState.selectedDateMillis ?: System.currentTimeMillis())
+                                    onConfirmSale(selected, finalPrices, customerName.ifBlank { "Walk-in Customer" }, customerPhone.ifBlank { "N/A" }, customerAddress, paid, selectedMethods.sorted().joinToString(" + "), warranty, remarks, breakdown, saleTimestampForSelectedDate(saleDateState.selectedDateMillis))
                                 }
                             }
                         }
