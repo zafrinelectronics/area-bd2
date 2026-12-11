@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -8,6 +9,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -20,7 +22,7 @@ import com.example.data.model.Expense
 import com.example.data.model.TransactionType
 import com.example.ui.theme.AppleBlue
 
-private data class TrackedAccount(val title: String, val method: String, val entry: String = "") {
+private data class TrackedAccount(val title: String, val method: String, val entry: String = "", val savedValue: String? = null) {
     val ledgerKey: String get() = if (entry.isBlank()) method else "$method • $entry"
 }
 
@@ -30,7 +32,8 @@ fun AccountsScreen(
     settings: ShopSettings,
     expenses: List<Expense> = emptyList(),
     onSave: (ShopSettings) -> Unit,
-    onWithdraw: (paymentMethod: String, amount: Double, note: String) -> Unit = { _, _, _ -> }
+    onWithdraw: (paymentMethod: String, amount: Double, note: String) -> Unit = { _, _, _ -> },
+    onRenameAccount: (oldPaymentMethod: String, newPaymentMethod: String) -> Unit = { _, _ -> }
 ) {
     var accountType by remember { mutableStateOf("Bank Transfer") }
     var institution by remember { mutableStateOf("") }
@@ -40,13 +43,20 @@ fun AccountsScreen(
     var withdrawAmount by remember { mutableStateOf("") }
     var withdrawNote by remember { mutableStateOf("") }
     var withdrawError by remember { mutableStateOf<String?>(null) }
+    var accountAction by remember { mutableStateOf<TrackedAccount?>(null) }
+    var editingAccount by remember { mutableStateOf<TrackedAccount?>(null) }
+    var deletingAccount by remember { mutableStateOf<TrackedAccount?>(null) }
+    var editInstitution by remember { mutableStateOf("") }
+    var editAccountName by remember { mutableStateOf("") }
+    var editAccountNumber by remember { mutableStateOf("") }
+    var accountEditError by remember { mutableStateOf<String?>(null) }
 
     val tracked = buildList {
         add(TrackedAccount("Cash", "Cash"))
         add(TrackedAccount("Other", "Other"))
-        settings.bankAccounts.forEach { add(TrackedAccount(it, "Bank Transfer", it)) }
-        settings.bKashAccounts.forEach { add(TrackedAccount("bKash • $it", "bKash", it)) }
-        settings.nagadAccounts.forEach { add(TrackedAccount("Nagad • $it", "Nagad", it)) }
+        settings.bankAccounts.forEach { add(TrackedAccount(it, "Bank Transfer", it, it)) }
+        settings.bKashAccounts.forEach { add(TrackedAccount("bKash • $it", "bKash", it, it)) }
+        settings.nagadAccounts.forEach { add(TrackedAccount("Nagad • $it", "Nagad", it, it)) }
         if (settings.bKashAccounts.isEmpty() && expenses.any { it.paymentMethod == "bKash" }) add(TrackedAccount("bKash (unassigned)", "bKash"))
         if (settings.nagadAccounts.isEmpty() && expenses.any { it.paymentMethod == "Nagad" }) add(TrackedAccount("Nagad (unassigned)", "Nagad"))
     }.distinctBy { it.ledgerKey }
@@ -101,7 +111,7 @@ fun AccountsScreen(
             item { Text("Account Balances", fontWeight = FontWeight.Bold) }
             items(tracked, key = { it.ledgerKey }) { account ->
                 val balance = balanceFor(account)
-                Card(shape = RoundedCornerShape(12.dp)) {
+                Card(modifier = Modifier.combinedClickable(onClick = { }, onLongClick = { if (account.savedValue != null) accountAction = account }), shape = RoundedCornerShape(12.dp)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(account.title, modifier = Modifier.weight(1f), fontWeight = FontWeight.Medium)
