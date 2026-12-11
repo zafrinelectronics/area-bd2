@@ -49,6 +49,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
@@ -108,6 +110,9 @@ fun StockScreen(
     var showStockDatePicker by remember { mutableStateOf(false) }
     var selectedStockDate by remember { mutableStateOf<Long?>(null) }
     val stockDatePickerState = rememberDatePickerState(initialSelectedDateMillis = selectedStockDate)
+    var showSortMenu by remember { mutableStateOf(false) }
+    var selectedSortBy by remember { mutableStateOf("Date") }
+    var sortDescending by remember { mutableStateOf(true) }
     val stockDateSummary = remember(selectedStockDate, allProductsForHistory, sales) {
         selectedStockDate?.let { selected ->
             val endCalendar = Calendar.getInstance().apply {
@@ -150,11 +155,29 @@ fun StockScreen(
             value.equals(selectedGroupValue, ignoreCase = true)
         }
     }
-    val groupedProducts = remember(displayedProducts, groupBy, selectedGroupValue) {
+    val sortOptions = listOf("Date", "Supplier", "Model", "Company", "Purchase Price", "Selling Price", "IMEI")
+    val productComparator = remember(selectedSortBy, sortDescending) {
+        Comparator<Product> { first, second ->
+            val result = when (selectedSortBy) {
+                "Supplier" -> first.supplier.compareTo(second.supplier, ignoreCase = true)
+                "Model" -> first.model.compareTo(second.model, ignoreCase = true)
+                "Company" -> first.company.compareTo(second.company, ignoreCase = true)
+                "Purchase Price" -> first.purchasePrice.compareTo(second.purchasePrice)
+                "Selling Price" -> first.targetSalePrice.compareTo(second.targetSalePrice)
+                "IMEI" -> first.imei.compareTo(second.imei, ignoreCase = true)
+                else -> first.createdAt.compareTo(second.createdAt)
+            }
+            if (sortDescending) -result else result
+        }
+    }
+    val sortedDisplayedProducts = remember(displayedProducts, selectedSortBy, sortDescending) {
+        displayedProducts.sortedWith(productComparator)
+    }
+    val groupedProducts = remember(sortedDisplayedProducts, groupBy, selectedGroupValue, productComparator) {
         if (selectedGroupValue != null) {
-            listOf(selectedGroupValue!! to displayedProducts)
+            listOf(selectedGroupValue to sortedDisplayedProducts)
         } else {
-            val groups = displayedProducts.groupBy { product ->
+            val groups = sortedDisplayedProducts.groupBy { product ->
                 when (groupBy) {
                     "New" -> "New"
                     "Used" -> "Used"
@@ -164,7 +187,12 @@ fun StockScreen(
                     else -> product.model.ifBlank { "Unknown Model" }
                 }
             }
-            groups.toSortedMap(String.CASE_INSENSITIVE_ORDER).toList()
+            groups.entries.sortedWith { first, second ->
+                val firstProduct = first.value.minWithOrNull(productComparator)
+                val secondProduct = second.value.minWithOrNull(productComparator)
+                if (firstProduct == null || secondProduct == null) first.key.compareTo(second.key, ignoreCase = true)
+                else productComparator.compare(firstProduct, secondProduct)
+            }.map { it.key to it.value.sortedWith(productComparator) }
         }
     }
     val inStockCount = products.count { it.status == ProductStatus.IN_STOCK.name }
@@ -351,6 +379,45 @@ fun StockScreen(
                             fontSize = 11.sp,
                             color = Color(0xFF047857).copy(alpha = 0.8f)
                         )
+                    }
+                }
+            }
+
+            // Stock sorting controls
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box {
+                        Button(
+                            onClick = { showSortMenu = true },
+                            colors = ButtonDefaults.buttonColors(containerColor = AppleBlue.copy(alpha = 0.12f), contentColor = AppleBlue),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Icon(imageVector = Icons.Default.FilterList, contentDescription = "Sort By", modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(if (isEnglish) "Sort By: $selectedSortBy" else "সাজান: $selectedSortBy", fontSize = 12.sp)
+                        }
+                        DropdownMenu(expanded = showSortMenu, onDismissRequest = { showSortMenu = false }) {
+                            sortOptions.forEach { option ->
+                                DropdownMenuItem(
+                                    text = { Text(option) },
+                                    onClick = {
+                                        selectedSortBy = option
+                                        showSortMenu = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                    TextButton(onClick = { sortDescending = !sortDescending }) {
+                        Text(if (sortDescending) {
+                            if (isEnglish) "Descending ↓" else "অধঃক্রম ↓"
+                        } else {
+                            if (isEnglish) "Ascending ↑" else "ঊর্ধ্বক্রম ↑"
+                        }, fontSize = 11.sp)
                     }
                 }
             }
