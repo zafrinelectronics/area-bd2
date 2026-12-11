@@ -1199,6 +1199,17 @@ class InventoryViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    fun renameAccountPaymentMethod(oldPaymentMethod: String, newPaymentMethod: String) {
+        if (oldPaymentMethod == newPaymentMethod) return
+        viewModelScope.launch(Dispatchers.IO) {
+            allExpenses.value.filter { it.paymentMethod == oldPaymentMethod }.forEach { expense ->
+                repository.updateExpense(expense.copy(paymentMethod = newPaymentMethod))
+            }
+            triggerAutoCloudBackup()
+            _snackbarMessage.value = "Account updated. Existing transaction balances were preserved."
+        }
+    }
+
     // Settings Customization
     fun updateShopSettings(settings: ShopSettings) {
         settingsManager.saveSettings(settings)
