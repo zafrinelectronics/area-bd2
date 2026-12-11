@@ -148,6 +148,103 @@ fun AccountsScreen(
         }
     }
 
+    accountAction?.let { account ->
+        AlertDialog(
+            onDismissRequest = { accountAction = null },
+            title = { Text(account.title) },
+            text = { Text("Choose an action for this account.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    val parts = account.savedValue.orEmpty().split(" | ")
+                    editInstitution = if (account.method == "Bank Transfer") parts.getOrNull(0).orEmpty() else ""
+                    editAccountName = if (account.method == "Bank Transfer") parts.getOrNull(1).orEmpty() else parts.getOrNull(0).orEmpty()
+                    editAccountNumber = if (account.method == "Bank Transfer") parts.getOrNull(2).orEmpty() else parts.getOrNull(1).orEmpty()
+                    accountEditError = null
+                    editingAccount = account
+                    accountAction = null
+                }) {
+                    Icon(Icons.Default.Edit, contentDescription = null)
+                    Spacer(Modifier.width(4.dp))
+                    Text("Edit")
+                }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { deletingAccount = account; accountAction = null }) {
+                        Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                        Spacer(Modifier.width(4.dp))
+                        Text("Delete", color = MaterialTheme.colorScheme.error)
+                    }
+                    TextButton(onClick = { accountAction = null }) { Text("Cancel") }
+                }
+            }
+        )
+    }
+
+    editingAccount?.let { account ->
+        AlertDialog(
+            onDismissRequest = { editingAccount = null },
+            title = { Text("Edit " + account.method + " Account") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (account.method == "Bank Transfer") {
+                        OutlinedTextField(editInstitution, { editInstitution = it }, label = { Text("Bank Name") }, singleLine = true)
+                    }
+                    OutlinedTextField(editAccountName, { editAccountName = it }, label = { Text("Account Name") }, singleLine = true)
+                    OutlinedTextField(editAccountNumber, { editAccountNumber = it }, label = { Text(account.method + " Number") }, singleLine = true)
+                    accountEditError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val oldValue = account.savedValue.orEmpty()
+                    val newValue = (if (account.method == "Bank Transfer") listOf(editInstitution, editAccountName, editAccountNumber) else listOf(editAccountName, editAccountNumber))
+                        .joinToString(" | ") { it.trim().replace("|", "") }
+                    val valid = editAccountName.isNotBlank() && editAccountNumber.isNotBlank() &&
+                        (account.method != "Bank Transfer" || editInstitution.isNotBlank())
+                    val existing = when (account.method) {
+                        "Bank Transfer" -> settings.bankAccounts
+                        "bKash" -> settings.bKashAccounts
+                        else -> settings.nagadAccounts
+                    }
+                    when {
+                        !valid -> accountEditError = "Please complete all account fields."
+                        newValue != oldValue && existing.any { it.equals(newValue, true) } -> accountEditError = "This account already exists."
+                        else -> {
+                            when (account.method) {
+                                "Bank Transfer" -> onSave(settings.copy(bankAccounts = settings.bankAccounts.map { if (it == oldValue) newValue else it }))
+                                "bKash" -> onSave(settings.copy(bKashAccounts = settings.bKashAccounts.map { if (it == oldValue) newValue else it }))
+                                else -> onSave(settings.copy(nagadAccounts = settings.nagadAccounts.map { if (it == oldValue) newValue else it }))
+                            }
+                            if (newValue != oldValue) onRenameAccount(account.ledgerKey, account.method + " • " + newValue)
+                            editingAccount = null
+                        }
+                    }
+                }) { Text("Save Changes") }
+            },
+            dismissButton = { TextButton(onClick = { editingAccount = null }) { Text("Cancel") } }
+        )
+    }
+
+    deletingAccount?.let { account ->
+        AlertDialog(
+            onDismissRequest = { deletingAccount = null },
+            title = { Text("Delete Account?") },
+            text = { Text("Remove " + account.title + " from saved accounts? Existing transaction records will be kept.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    when (account.method) {
+                        "Bank Transfer" -> onSave(settings.copy(bankAccounts = settings.bankAccounts - account.savedValue.orEmpty()))
+                        "bKash" -> onSave(settings.copy(bKashAccounts = settings.bKashAccounts - account.savedValue.orEmpty()))
+                        "Nagad" -> onSave(settings.copy(nagadAccounts = settings.nagadAccounts - account.savedValue.orEmpty()))
+                    }
+                    deletingAccount = null
+                }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { deletingAccount = null }) { Text("Cancel") } }
+        )
+    }
+
     withdrawTarget?.let { target ->
         val available = balanceFor(target)
         AlertDialog(
