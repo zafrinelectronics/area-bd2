@@ -765,6 +765,7 @@ fun MainAppContent(viewModel: InventoryViewModel) {
                         settings = shopSettings,
                         expenses = allExpenses,
                         onSave = { viewModel.updateShopSettings(it) },
+                        onRenameAccount = { oldKey, newKey -> viewModel.renameAccountPaymentMethod(oldKey, newKey) },
                         onWithdraw = { accountKey, amount, note ->
                             viewModel.addExpense(
                                 type = com.example.data.model.TransactionType.EXPENSE.name,
